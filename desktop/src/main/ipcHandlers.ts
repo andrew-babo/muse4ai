@@ -410,11 +410,15 @@ export class IpcDispatcher {
       case "proxy.test":
         await c.testProxy(a.id);
         return c.repo.getProxy(a.id);
+      case "proxy.testMany":
+        return c.testProxies(a.ids as string[]);
       case "proxy.testAll":
         return c.testAllProxies();
       case "proxy.remove":
         c.removeProxy(a.id);
         return null;
+      case "proxy.removeMany":
+        return c.removeProxies(a.ids as string[]);
       case "proxy.unassign":
         c.unassignProxy(a.id);
         return null;

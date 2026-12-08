@@ -92,6 +92,8 @@ describe("IPC dispatcher (AC-SEC-02)", () => {
   it("rejects input that does not match the command schema", async () => {
     expect(await make(false).dispatch("job.create", { prompt: 42 })).toMatchObject({ ok: false, code: "invalid_input" });
     expect(await make(false).dispatch("job.cancel", { jobId: "" })).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(await make(false).dispatch("proxy.testMany", { ids: [] })).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(await make(false).dispatch("proxy.removeMany", { ids: [] })).toMatchObject({ ok: false, code: "invalid_input" });
   });
 });
 

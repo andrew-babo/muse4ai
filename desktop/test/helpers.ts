@@ -83,6 +83,8 @@ export function makeHarness(
     vibesCfg?: (accountId: string) => FakeVibesConfig;
     /** Login windows resolve by themselves (default true = logged in at once); false = the test resolves them. */
     autoLogin?: boolean;
+    /** AC-HP-03 — inject the AccountManager result for a failed initial navigation. */
+    loginResult?: LoginResult;
     loginStepTimeoutMs?: number;
     /** Build 2.0 — give accounts a fake direct channel (HTTP path on). */
     gw?: (accountId: string) => FakeGwConfig;
@@ -147,7 +149,7 @@ export function makeHarness(
     ui: {
       openLogin: (id, site = "muse") => {
         logins.push({ accountId: id, site });
-        if (opts.autoLogin !== false) return Promise.resolve(true);
+        if (opts.autoLogin !== false) return Promise.resolve(opts.loginResult ?? true);
         return new Promise<LoginResult>((resolve) => loginWaiters.set(`${id}:${site}`, resolve));
       },
       cancelLogin: (id, site) => {

@@ -249,6 +249,8 @@ function trackConversationTurn(j: Job): void {
 export function loginSummaryText(lp: LoginProgressView, acc: Pick<Account, "alias" | "state" | "vibes">): { tone: "ok" | "attention"; title: string; body?: string } | null {
   const m = lp.steps.find((x) => x.site === "muse")?.state;
   if (m === "timeout") return { tone: "attention", title: t("{alias}: bước đăng nhập Muse đã dừng sau 15 phút", { alias: acc.alias }) };
+  if (m === "failed" && acc.state === "proxy_error") return { tone: "attention", title: t("{alias}: không mở được Muse qua proxy", { alias: acc.alias }), body: t("Kiểm tra hoặc chọn proxy khác rồi thử lại.") };
+  if (m === "failed") return { tone: "attention", title: t("{alias}: chưa mở được trang đăng nhập Muse", { alias: acc.alias }) };
   if (m === "done" || m === "skipped") return { tone: "ok", title: t("{alias} đã sẵn sàng", { alias: acc.alias }) };
   return null;
 }

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { app, BrowserWindow, net, session, type Session, type WebContents } from "electron";
 import { CHROME_UA, MUSE } from "./adapter/muse/selectors";
-import { MuseDriver } from "./adapter/muse/driver";
+import { classifyLoadError, MuseDriver } from "./adapter/muse/driver";
 import { VibesDriver } from "./adapter/vibes/driver";
 import { isLoginPopupAllowed, isVibesAgeBlock, VIBES } from "./adapter/vibes/protocol";
 import type { MuseAdapter, ProxyTestResult, VibesAdapter } from "./adapter/types";
@@ -16,6 +16,8 @@ import type { ChannelPage } from "./adapter/muse/httpChannel";
 import { GW_PAGE_URL } from "./adapter/muse/httpProtocol";
 import { UiWorkPool } from "./uiWorkPool";
 import { ExtraPages } from "./extraPages";
+import { redact } from "../shared/redact";
+import { accountLoadErrorPage } from "./accountLoadError";
 
 // One persistent session partition per account, with that account's proxy and no DIRECT fallback (R1, R2).
 // rev 6 (rules B32): the same partition holds two pages — Muse and Vibes — each in its own hidden window. Both use the
@@ -406,14 +408,20 @@ export class AccountManager implements AccountUi {
     this.resolveWaiter(key, false);
     const w = this.window(accountId, site);
     w.setTitle(`Đăng nhập ${SITE_NAME[site]} — ${this.host.alias(accountId)}`);
+    // AC-HP-01: show the real window before a potentially 45-second navigation; a bad proxy must not look like no click happened.
+    w.show();
+    w.focus();
     const page = this.page(accountId, site);
     try {
       await page.load(site === "vibes" ? VIBES.home : MUSE.home, 45_000);
     } catch (e) {
-      if (!/ERR_ABORTED/.test(String(e))) throw e;
+      if (!/ERR_ABORTED/.test(String(e))) {
+        const failure = classifyLoadError(e);
+        this.host.log?.("warn", "account login page failed", { site, error: redact(failure.message) });
+        if (!w.isDestroyed()) await w.webContents.loadURL(accountLoadErrorPage(site, failure.message)).catch(() => undefined);
+        return failure.cls === "PROXY_FAILED" ? "proxy_failed" : "load_failed";
+      }
     }
-    w.show();
-    w.focus();
     return new Promise<LoginResult>((resolve) => {
       let done = false;
       let busy = false;
@@ -495,9 +503,14 @@ export class AccountManager implements AccountUi {
   showTakeover(accountId: string, site: Site = "muse"): void {
     const w = this.window(accountId, site);
     w.setTitle(`Anh đang điều khiển ${SITE_NAME[site]} — ${this.host.alias(accountId)}`);
-    if (!w.webContents.getURL()) void this.page(accountId, site).load(site === "vibes" ? VIBES.home : MUSE.home, 45_000).catch(() => undefined);
     w.show();
     w.focus();
+    if (!w.webContents.getURL()) void this.page(accountId, site).load(site === "vibes" ? VIBES.home : MUSE.home, 45_000).catch(async (e) => {
+      if (/ERR_ABORTED/.test(String(e))) return;
+      const failure = classifyLoadError(e);
+      this.host.log?.("warn", "account takeover page failed", { site, error: redact(failure.message) });
+      if (!w.isDestroyed()) await w.webContents.loadURL(accountLoadErrorPage(site, failure.message)).catch(() => undefined);
+    });
   }
 
   hideTakeover(accountId: string): void {

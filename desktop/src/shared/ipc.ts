@@ -149,8 +149,10 @@ export const COMMANDS = {
   "proxy.import": z.object({ text: z.string().max(1_000_000) }),
   "proxy.pickFile": z.object({}),
   "proxy.test": z.object({ id }),
+  "proxy.testMany": z.object({ ids: z.array(id).min(1).max(1000) }),
   "proxy.testAll": z.object({}),
   "proxy.remove": z.object({ id }),
+  "proxy.removeMany": z.object({ ids: z.array(id).min(1).max(1000) }),
   "proxy.unassign": z.object({ id }),
 
   "library.query": z.object({

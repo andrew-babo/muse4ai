@@ -383,8 +383,19 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
   const accounts = useUi((x) => x.snap?.accounts ?? []);
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<ProxyImportResult["errors"]>([]);
-  const [busy, setBusy] = useState<null | "import" | "all">(null);
+  const [busy, setBusy] = useState<null | "import" | "all" | "selected" | "delete">(null);
   const [del, setDel] = useState<Proxy | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkDelete, setBulkDelete] = useState(false);
+  useEffect(() => {
+    const ids = new Set(proxies.map((p) => p.id));
+    setSelected((current) => {
+      const next = new Set([...current].filter((id) => ids.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [proxies]);
+  const chosen = proxies.filter((p) => selected.has(p.id));
+  const chosenAccounts = new Set(chosen.flatMap((p) => proxyUsers(p.id, accounts).map((a) => a.id))).size;
   const healthy = proxies.filter((p) => p.health === "healthy").length;
   const doImport = async (fromFile: boolean) => {
     setBusy("import");
@@ -454,11 +465,34 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
             {t("{proxiesCount} proxy · {healthy} khoẻ · {itemsCount} đang gán", { proxiesCount: formatNumber(proxies.length), healthy: formatNumber(healthy), itemsCount: formatNumber(usedProxyCount(proxies, accounts)) })}
           </span>
         </div>
+        {proxies.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 pb-3">
+            <span className="mr-auto text-sm text-ink-2">{chosen.length ? t("Đã chọn {selectedCount}", { selectedCount: formatNumber(chosen.length) }) : t("Chọn proxy để kiểm hoặc xoá hàng loạt.")}</span>
+            <Button
+              size="sm"
+              icon={<RefreshCw className={cx("size-4", busy === "selected" && "animate-spin")} />}
+              disabled={!chosen.length || busy !== null}
+              loading={busy === "selected"}
+              onClick={async () => {
+                setBusy("selected");
+                const r = await act<{ healthy: number; failed: number }>("proxy.testMany", { ids: chosen.map((p) => p.id) });
+                setBusy(null);
+                if (r) pushToast({ tone: r.failed ? "attention" : "ok", title: t("{healthy} proxy khoẻ · {failed} lỗi", { healthy: r.healthy, failed: r.failed }) }, 3500);
+              }}
+            >
+              {t("Kiểm đã chọn")}
+            </Button>
+            <Button size="sm" variant="danger" icon={<Trash2 className="size-4" />} disabled={!chosen.length || busy !== null} onClick={() => setBulkDelete(true)}>
+              {t("Xoá đã chọn")}
+            </Button>
+          </div>
+        )}
         {proxies.length === 0 ? (
           <Empty icon={<Network className="size-6" />} title={t("Chưa có proxy")} body={t("Nên dùng mỗi tài khoản Muse một proxy riêng. Dùng chung được, nhưng các tài khoản sẽ ra cùng một địa chỉ IP.")} />
         ) : (
           <table className="w-full table-fixed text-sm">
             <colgroup>
+              <col className="w-[40px]" />
               <col className="w-[64px]" />
               <col />
               <col className="w-[104px]" />
@@ -468,7 +502,16 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
             </colgroup>
             <thead>
               <tr className="border-y border-line text-left text-xs text-ink-2">
-                <th className="px-5 py-2 font-medium">{t("Tên")}</th>
+                <th className="px-3 py-2">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-[var(--color-ink)]"
+                    aria-label={t("Chọn tất cả proxy")}
+                    checked={chosen.length === proxies.length}
+                    onChange={() => setSelected(chosen.length === proxies.length ? new Set() : new Set(proxies.map((p) => p.id)))}
+                  />
+                </th>
+                <th className="px-2 py-2 font-medium">{t("Tên")}</th>
                 <th className="py-2 pr-3 font-medium">{t("Địa chỉ")}</th>
                 <th className="py-2 pr-3 font-medium">{t("Tình trạng")}</th>
                 <th className="py-2 pr-3 font-medium">{t("Đường ra")}</th>
@@ -483,8 +526,21 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                 const users = proxyUsers(p.id, accounts);
                 const addr = `${p.host}:${p.port}`;
                 return (
-                  <tr key={p.id} className="border-b border-line align-middle last:border-0">
-                    <td className="px-5 py-2.5 font-medium text-ink">{p.label}</td>
+                  <tr key={p.id} className={cx("border-b border-line align-middle last:border-0", selected.has(p.id) && "bg-ink/4")}>
+                    <td className="px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--color-ink)]"
+                        aria-label={t("Chọn proxy {label}", { label: p.label })}
+                        checked={selected.has(p.id)}
+                        onChange={() => setSelected((current) => {
+                          const next = new Set(current);
+                          if (next.has(p.id)) next.delete(p.id); else next.add(p.id);
+                          return next;
+                        })}
+                      />
+                    </td>
+                    <td className="px-2 py-2.5 font-medium text-ink">{p.label}</td>
                     <td className="py-2.5 pr-3">
                       <div className="truncate font-mono text-xs text-ink" title={addr}>
                         {addr}
@@ -560,6 +616,25 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
         if (del) void act("proxy.remove", { id: del.id });
         setDel(null);
       }} />
+      <Confirm
+        open={bulkDelete}
+        title={t("Xoá {count} proxy đã chọn?", { count: formatNumber(chosen.length) })}
+        body={`${t("Mật khẩu đã lưu của các proxy này cũng bị xoá khỏi máy.")}${chosenAccounts ? ` ${t("{count} tài khoản đang dùng các proxy này sẽ được gỡ proxy.", { count: formatNumber(chosenAccounts) })}` : ""}`}
+        confirmLabel={t("Xoá {count} proxy", { count: formatNumber(chosen.length) })}
+        danger
+        onCancel={() => setBulkDelete(false)}
+        onConfirm={() => {
+          const ids = chosen.map((p) => p.id);
+          setBulkDelete(false);
+          setBusy("delete");
+          void act<{ removed: number; unassigned: number }>("proxy.removeMany", { ids }).then((r) => {
+            setBusy(null);
+            if (!r) return;
+            setSelected(new Set());
+            pushToast({ tone: "ok", title: t("Đã xoá {removed} proxy", { removed: formatNumber(r.removed) }), ...(r.unassigned ? { body: t("Đã gỡ proxy khỏi {unassigned} tài khoản.", { unassigned: formatNumber(r.unassigned) }) } : {}) }, 4000);
+          });
+        }}
+      />
     </div>
   );
 }

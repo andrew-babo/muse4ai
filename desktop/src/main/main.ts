@@ -55,6 +55,8 @@ import { SITE_URL } from "@content/site";
 
 const AUMID = "vn.musestudio.app";
 const TEST = process.env.MUSE4AI_TEST === "1";
+/** AC-HP E2E: keep every other fake, but run the exact production AccountManager login window. */
+const TEST_REAL_LOGIN = TEST && process.env.MUSE4AI_TEST_REAL_LOGIN === "1";
 // Isolated Windows lab only: a debugging port carried by the environment, so a copy the installer reopens after an
 // in-app update (no command-line flags) can still be inspected. Loopback only; ignored outside test mode.
 const TEST_CDP = TEST ? /^\d{4,5}$/.exec(process.env.MUSE4AI_TEST_CDP ?? "")?.[0] : undefined;
@@ -495,7 +497,7 @@ async function boot(): Promise<void> {
     workAdapterFor: (id, jobId) => TEST ? adapterFor(id) : accounts.workAdapter(id, jobId),
     releaseUiWork: (id, jobId) => { if (!TEST) accounts.releaseWork(id, jobId); },
     // Vibes provider removed; legacy persisted records remain readable.
-    ui: TEST
+    ui: TEST && !TEST_REAL_LOGIN
       ? {
           // Test mode: the “user” finishes each login step after a fixed time (E2E slows it down to see the stepper).
           openLogin: () => new Promise((r) => setTimeout(() => r(true), Number(process.env.MUSE4AI_FAKE_LOGIN_MS ?? 800))),

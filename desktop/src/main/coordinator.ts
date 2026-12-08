@@ -86,7 +86,7 @@ export interface ProxyCreds {
   password: string | null;
 }
 
-export type LoginResult = boolean | "restricted";
+export type LoginResult = boolean | "restricted" | "proxy_failed" | "load_failed";
 
 export interface AccountUi {
   /**
@@ -2515,13 +2515,13 @@ export class Coordinator {
     }
   }
 
-  private async waitLogin(id: string, site: Site): Promise<"ok" | "closed" | "timeout" | "restricted"> {
+  private async waitLogin(id: string, site: Site): Promise<"ok" | "closed" | "timeout" | "restricted" | "proxy_failed" | "load_failed"> {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<"timeout">((resolve) => {
       timer = setTimeout(() => resolve("timeout"), this.d.loginStepTimeoutMs ?? LOGIN_STEP_TIMEOUT_MS);
     });
     try {
-      const r = await Promise.race([this.d.ui.openLogin(id, site).then((ok) => (ok === "restricted" ? ("restricted" as const) : ok ? ("ok" as const) : ("closed" as const))), timeout]);
+      const r = await Promise.race([this.d.ui.openLogin(id, site).then((ok) => ok === true ? ("ok" as const) : ok === false ? ("closed" as const) : ok), timeout]);
       if (r === "timeout") this.d.ui.cancelLogin?.(id, site);
       return r;
     } catch {
@@ -2554,9 +2554,21 @@ export class Coordinator {
       this.setAccount(id, { state: "ready", stateNote: null, capabilities: caps, failTimes: [] });
       return "done";
     }
+    if (r === "proxy_failed") {
+      const current = this.repo.getAccount(id)!;
+      const note = "Không kết nối được qua proxy. Kiểm tra hoặc chọn proxy khác rồi thử lại.";
+      this.setAccount(id, { state: "proxy_error", stateNote: note });
+      if (current.proxyId) this.d.emit("proxy", this.repo.updateProxy(current.proxyId, { health: "failed", lastError: "Không kết nối được proxy" }));
+      return "failed";
+    }
     const back = prev === "logging_in" ? "needs_login" : prev;
-    this.setAccount(id, { state: back, stateNote: r === "timeout" ? "Bước đăng nhập Muse đã dừng sau 15 phút" : null }, { silent: true });
-    return r === "timeout" ? "timeout" : "cancelled";
+    const note = r === "timeout"
+      ? "Bước đăng nhập Muse đã dừng sau 15 phút"
+      : r === "load_failed"
+        ? "Không mở được trang đăng nhập Muse. Kiểm tra mạng rồi thử lại."
+        : null;
+    this.setAccount(id, { state: back, stateNote: note }, { silent: true });
+    return r === "timeout" ? "timeout" : r === "load_failed" ? "failed" : "cancelled";
   }
 
   private skipRequested = new Set<string>();
@@ -2921,33 +2933,53 @@ export class Coordinator {
     this.requestSchedule();
   }
 
-  async testAllProxies(concurrency = 3): Promise<{ healthy: number; failed: number }> {
-    const ids = this.repo.listProxies().map((p) => p.id);
+  /** AC-HP-04 — test only the chosen set, with the same bounded concurrency as “Kiểm tất cả”. */
+  async testProxies(input: string[], concurrency = 3): Promise<{ healthy: number; failed: number }> {
+    const ids = [...new Set(input)];
+    if (ids.some((id) => !this.repo.getProxy(id))) throw new CommandError("Không còn proxy này", "not_found");
     for (const id of ids) this.d.emit("proxy", this.repo.updateProxy(id, { health: "testing" }));
     let i = 0;
     const worker = async () => {
       while (i < ids.length) {
         const id = ids[i++];
-        await this.testProxy(id).catch(() => undefined);
+        if (id) await this.testProxy(id).catch(() => undefined);
       }
     };
     await Promise.all(Array.from({ length: Math.min(concurrency, ids.length) }, worker));
-    const all = this.repo.listProxies();
-    return { healthy: all.filter((p) => p.health === "healthy").length, failed: all.filter((p) => p.health === "failed").length };
+    const tested = ids.map((id) => this.repo.getProxy(id)).filter((p): p is Proxy => !!p);
+    return { healthy: tested.filter((p) => p.health === "healthy").length, failed: tested.filter((p) => p.health === "failed").length };
+  }
+
+  async testAllProxies(concurrency = 3): Promise<{ healthy: number; failed: number }> {
+    return this.testProxies(this.repo.listProxies().map((p) => p.id), concurrency);
+  }
+
+  /** AC-HP-05 — preflight the whole selection before the first write: either every selected proxy goes, or none does. */
+  removeProxies(input: string[]): { removed: number; unassigned: number } {
+    const ids = [...new Set(input)];
+    if (ids.some((id) => !this.repo.getProxy(id))) throw new CommandError("Không còn proxy này", "not_found");
+    const selected = ids.map((id) => ({ id, ref: this.repo.proxySecretRef(id), users: this.repo.accountsOnProxy(id) }));
+    for (const p of selected) {
+      const running = p.users.find((a) => this.leases.has(a.id) || this.runsOn(a.id).length || a.state === "busy" || a.state === "logging_in" || a.state === "takeover");
+      if (running) throw new CommandError(`Proxy đang dùng cho ${running.alias} khi tài khoản đang chạy`, "busy");
+    }
+    const unassigned = new Set(selected.flatMap((p) => p.users.map((a) => a.id))).size;
+    this.repo.tx(() => {
+      for (const p of selected) {
+        for (const a of p.users) this.repo.updateAccount(a.id, { proxyId: null });
+        this.repo.deleteProxy(p.id);
+      }
+    });
+    for (const a of new Map(selected.flatMap((p) => p.users).map((a) => [a.id, a])).values()) this.emitAccount(a.id);
+    for (const p of selected) {
+      if (p.ref) this.d.vault.delete(p.ref);
+      this.d.emit("proxy.deleted", { id: p.id });
+    }
+    return { removed: ids.length, unassigned };
   }
 
   removeProxy(id: string): void {
-    const p = this.repo.getProxy(id);
-    if (!p) throw new CommandError("Không còn proxy này", "not_found");
-    const users = this.repo.accountsOnProxy(id);
-    const running = users.find((a) => this.leases.has(a.id) || this.runsOn(a.id).length || a.state === "busy" || a.state === "logging_in" || a.state === "takeover");
-    if (running) throw new CommandError(`Proxy đang dùng cho ${running.alias} khi tài khoản đang chạy`, "busy");
-    if (users.length) this.repo.tx(() => users.forEach((a) => this.repo.updateAccount(a.id, { proxyId: null })));
-    for (const a of users) this.emitAccount(a.id);
-    const ref = this.repo.proxySecretRef(id);
-    if (ref) this.d.vault.delete(ref);
-    this.repo.deleteProxy(id);
-    this.d.emit("proxy.deleted", { id });
+    this.removeProxies([id]);
   }
 
   /** R147 — takes the proxy off every account on it, or off none when one of them is working. */
