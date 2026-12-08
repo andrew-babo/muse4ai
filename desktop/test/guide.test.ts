@@ -6,6 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { APP_ROUTES, CREDITS, DOCS, SITE_URL, SUGGESTED_PATHS, buildIndex, doc, search } from "@content/index";
+import { parseInline, withTerms } from "@content/inline";
 import { agentInstructions } from "@content/agentPrompt";
 import { GUIDE_RESOURCE, SKILL_SOURCES, skillBody } from "@content/skill";
 import { SCREEN_HELP, guideOrder, guideToc, helpSlugFor, resolveGuideLink, webDocUrl } from "../src/shared/guideHelp";
@@ -27,6 +28,16 @@ describe("Guide content (R3-APP.3–5)", () => {
     expect(new Set(inApp)).toEqual(new Set(DOCS.map((d) => d.slug)));
     expect(inApp).toHaveLength(DOCS.length);
     expect(guideToc().length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("links the full glossary phrase on first use and leaves repeated phrases alone", () => {
+    const tokens = withTerms(parseInline("API key, API key, API."), "en", new Set());
+    expect(tokens).toEqual([
+      { t: "term", v: "API key", id: "api-key" },
+      { t: "text", v: ", API key, " },
+      { t: "term", v: "API", id: "api" },
+      { t: "text", v: "." },
+    ]);
   });
 
   it("AC-APP-GUIDE-04: every article's 'Open this screen' route exists in the app router", async () => {
