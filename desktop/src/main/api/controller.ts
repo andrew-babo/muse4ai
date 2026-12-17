@@ -105,6 +105,7 @@ export class ApiController {
           body: t("Mã xác nhận {code} — gõ mã này vào trang xác nhận trong trình duyệt", { code: c.pairing }),
           route: "/settings",
         }),
+      onChange: () => this.emitSoon(),
     });
     this.oauthHttp = new OAuthHttp({
       svc: this.oauth,

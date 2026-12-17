@@ -28,6 +28,7 @@ import { signAccessToken, verifyAccessToken, type AccessClaims } from "../src/ma
 import { openDatabase } from "../src/main/db";
 import { makeApi, mcpPost, type ApiRig } from "./apiHelpers";
 import { makeHarness, sqlite } from "./helpers";
+import type { ApiStatus } from "../src/shared/types";
 
 // Build 3.1 — the app's own OAuth 2.1 server (spec rev 8 R131–R141, spec rev 9 AC-OAS-*).
 // Each install signs its own tokens, there are no client secrets, and nothing is granted until the six-digit
@@ -437,6 +438,44 @@ describe("AC-OAS-03 — the connection flow over HTTP", () => {
     const dismissed = rig.api.dismissConsent(s.consentId);
     expect(dismissed.oauth?.pending).toHaveLength(0);
     expect(dismissed.oauth?.clients).toEqual([]);
+    await rig.close();
+  });
+
+  it("the open window is told when a request starts waiting, changes, is answered and connects — no reopening Settings", async () => {
+    const rig = await makeApi(await makeHarness());
+    // The window draws only what main sends as `api` events, so each step must send one.
+    const sent = async () => {
+      await new Promise((r) => setTimeout(r, 300)); // past the controller's 150 ms coalescing
+      const last = rig.apiEvents.filter((e) => e.type === "api").at(-1);
+      rig.apiEvents.length = 0;
+      return last?.payload as ApiStatus | undefined;
+    };
+    await sent();
+
+    const s = await start(rig);
+    const waiting = await sent();
+    expect(waiting?.oauth?.pending).toHaveLength(1);
+    expect(waiting?.oauth?.pending[0]).toMatchObject({ clientName: "Test Agent", pairing: s.pairing, triesLeft: 5 });
+
+    const wrong = await form(rig, "/oauth/authorize", { authorization_id: s.consentId, decision: "approve", pairing: "000000" });
+    expect(wrong.status).toBe(400);
+    expect((await sent())?.oauth?.pending[0].triesLeft).toBe(4);
+
+    const code = await approve(rig, s);
+    const answered = await sent();
+    expect(answered?.oauth?.pending).toEqual([]);
+    expect(answered?.oauth?.clients).toEqual([]);
+
+    const tok = await form(rig, "/oauth/token", { grant_type: "authorization_code", code, redirect_uri: cb, code_verifier: s.verifier });
+    expect(tok.status).toBe(200);
+    expect((await sent())?.oauth?.clients.map((c) => c.name)).toEqual(["Test Agent"]);
+
+    // A request refused on the consent page leaves the window too.
+    const d = await start(rig);
+    expect((await sent())?.oauth?.pending).toHaveLength(1);
+    const deny = await form(rig, "/oauth/authorize", { authorization_id: d.consentId, decision: "deny" });
+    expect(deny.status).toBe(200);
+    expect((await sent())?.oauth?.pending).toEqual([]);
     await rig.close();
   });
 

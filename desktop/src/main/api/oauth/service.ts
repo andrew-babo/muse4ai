@@ -94,6 +94,12 @@ export class OAuthService {
       log: (level: "info" | "warn" | "error", msg: string, data?: Record<string, unknown>) => void;
       /** Tells the app window a request is waiting, so the user sees the code without opening Settings. */
       notify?: (view: ConsentView) => void;
+      /**
+       * Called after a change the app window shows: a request starts waiting or is answered (a wrong code changes
+       * its tries left), or an app gains or loses a token. The window draws only what main sends, so without this
+       * the code stays hidden until Settings is opened again.
+       */
+      onChange?: () => void;
     },
   ) {}
 
@@ -178,6 +184,7 @@ export class OAuthService {
     this.d.store.insertConsent(consent);
     const row = this.d.store.getConsent(consent.id)!;
     this.d.notify?.(this.consentView(row));
+    this.d.onChange?.();
     this.d.log("info", "oauth approval requested", { clientId: client.id, consentId: row.id, scopes: row.scope.length });
     return { consent: row, client };
   }
@@ -218,6 +225,7 @@ export class OAuthService {
     if (consent.expiresAt <= now) bad(400, "invalid_request", "Yêu cầu kết nối này đã hết hạn — hãy bắt lại từ ứng dụng agent");
     if (decision !== "approve") {
       this.d.store.decideConsent(consent.id, "deny", now);
+      this.d.onChange?.();
       this.d.log("info", "oauth approval denied", { clientId: consent.clientId, consentId: consent.id });
       return { redirect: this.failUrl(consent, "access_denied", "Người dùng đã hủy", locale), decision: "deny" };
     }
@@ -226,15 +234,18 @@ export class OAuthService {
       const tries = this.d.store.bumpConsentTries(consent.id);
       if (tries >= OAUTH_CONSENT_TRIES_MAX) {
         this.d.store.decideConsent(consent.id, "deny", now);
+        this.d.onChange?.();
         this.d.log("warn", "oauth approval blocked: wrong code too many times", { clientId: consent.clientId, consentId: consent.id });
         return { redirect: this.failUrl(consent, "access_denied", "Nhập sai mã quá nhiều lần", locale), decision: "deny" };
       }
+      this.d.onChange?.();
       const left = OAUTH_CONSENT_TRIES_MAX - tries;
       const e = new OAuthError(400, "invalid_request", `Mã sai — còn ${left} lần nhập`);
       e.retryable = true;
       throw e;
     }
     if (!this.d.store.decideConsent(consent.id, "approve", now)) bad(400, "invalid_request", "Yêu cầu kết nối này đã được trả lời");
+    this.d.onChange?.();
     const code = opaque(32);
     const granted = consent.scope.filter((s) => s !== "staff" || grant.staff === true);
     this.d.store.insertCode({
@@ -328,6 +339,7 @@ export class OAuthService {
       now,
       expiresAt: now + OAUTH_REFRESH_TTL_S * 1000,
     });
+    this.d.onChange?.();
     const claims: AccessClaims = {
       iss: base,
       aud: base,
@@ -356,11 +368,15 @@ export class OAuthService {
     const byRefresh = this.d.store.tokenByRefresh(digest(token));
     if (byRefresh) {
       this.d.store.revokeToken(byRefresh.id, now);
+      this.d.onChange?.();
       this.d.log("info", "oauth token revoked", { clientId: byRefresh.clientId, family: byRefresh.family.slice(0, 8) });
       return;
     }
     const direct = this.d.store.tokenById(token);
-    if (direct) this.d.store.revokeToken(direct.id, now);
+    if (direct) {
+      this.d.store.revokeToken(direct.id, now);
+      this.d.onChange?.();
+    }
   }
 
   // ---------------------------------------------------------------- resource server (R136)
