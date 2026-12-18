@@ -407,6 +407,8 @@ export class IpcDispatcher {
         if (fs.statSync(f).size > 1024 * 1024) throw new CommandError("Tệp lớn hơn 1 MB");
         return c.importProxies(fs.readFileSync(f, "utf8"));
       }
+      case "proxy.addDirect":
+        return c.addDirectProxy();
       case "proxy.test":
         await c.testProxy(a.id);
         return c.repo.getProxy(a.id);

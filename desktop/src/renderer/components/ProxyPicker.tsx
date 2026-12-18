@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Info } from "lucide-react";
 import { formatLatency } from "@shared/format";
 import { namesSummary, proxyChoices } from "@shared/proxyShare";
+import { isDirectProxy } from "@shared/directConnection";
 import type { Account, Proxy } from "@shared/types";
 import { t } from "@shared/i18n";
 import { cx } from "../lib/ui";
@@ -53,7 +54,7 @@ export function ProxyPicker({
                 <span className={cx("size-2 shrink-0 rounded-full", p.health === "healthy" ? "bg-ok" : p.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-ink">
-                    {p.label} · {p.scheme.toUpperCase()} · {p.country ?? t("chưa kiểm")}
+                    {isDirectProxy(p) ? t("Kết nối trực tiếp (không proxy)") : `${p.label} · ${p.scheme.toUpperCase()} · ${p.country ?? t("chưa kiểm")}`}
                   </span>
                   <span className={cx("block truncate text-xs", users.length ? "text-ink-2" : "text-ok-ink")}>
                     {users.length ? t("Đang dùng: {names}", { names: namesSummary(users.map((u) => u.alias)) }) : t("Chưa ai dùng")}

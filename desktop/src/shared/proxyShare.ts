@@ -2,11 +2,14 @@
 // from the accounts (`account.proxyId`, the one source of truth), so the picker, the account card, the proxy table and
 // the main process always agree. Pure TypeScript (no Electron/DOM) so main, renderer and tests share it.
 
+import { isDirectProxy } from "./directConnection";
+
 export interface ShareProxy {
   id: string;
   label: string;
   health: string;
   latencyMs: number | null;
+  scheme?: string;
 }
 
 export interface ShareAccount {
@@ -39,7 +42,7 @@ const latency = (p: ShareProxy) => (p.latencyMs == null ? Number.POSITIVE_INFINI
 
 /**
  * R144 — the order every proxy picker shows: unused first, then fewer users first; within a group lowest latency
- * first, then label. `healthyOnly` is the add-account rule (only a healthy proxy may start a new account).
+ * first, then label. The opt-in direct connection always comes last, so it is never the first thing offered. `healthyOnly` is the add-account rule (only a healthy proxy may start a new account).
  */
 export function proxyChoices<P extends ShareProxy, A extends ShareAccount>(
   proxies: readonly P[],
@@ -49,15 +52,15 @@ export function proxyChoices<P extends ShareProxy, A extends ShareAccount>(
   return proxies
     .filter((p) => !opts.healthyOnly || p.health === "healthy")
     .map((proxy) => ({ proxy, users: proxyUsers(proxy.id, accounts, opts.forAccountId) }))
-    .sort((a, b) => a.users.length - b.users.length || latency(a.proxy) - latency(b.proxy) || a.proxy.label.localeCompare(b.proxy.label));
+    .sort((a, b) => Number(isDirectProxy(a.proxy)) - Number(isDirectProxy(b.proxy)) || a.users.length - b.users.length || latency(a.proxy) - latency(b.proxy) || a.proxy.label.localeCompare(b.proxy.label));
 }
 
 /**
  * R143 — the proxy a new account gets when none is chosen: healthy, used by nobody, lowest latency. Never a shared
- * one: sharing is always the user's explicit choice.
+ * one: sharing is always the user's explicit choice. Never the direct connection either: going without a proxy is too.
  */
 export function suggestProxy<P extends ShareProxy>(proxies: readonly P[], accounts: readonly ShareAccount[]): P | null {
-  const first = proxyChoices(proxies, accounts, { healthyOnly: true })[0];
+  const first = proxyChoices(proxies.filter((p) => !isDirectProxy(p)), accounts, { healthyOnly: true })[0];
   return first && first.users.length === 0 ? first.proxy : null;
 }
 

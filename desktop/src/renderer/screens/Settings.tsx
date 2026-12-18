@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { BRAND } from "@shared/brand";
 import { formatBytes, formatDateTime, formatLatency, formatNumber } from "@shared/format";
 import { namesSummary, proxyUsers, usedProxyCount } from "@shared/proxyShare";
+import { isDirectProxy } from "@shared/directConnection";
 import { proxyEntryWhere, type ProxyImportResult } from "@shared/proxyParse";
 import type { Proxy, Settings as SettingsT } from "@shared/types";
 import type { SecretStore } from "@shared/platform";
@@ -383,7 +384,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
   const accounts = useUi((x) => x.snap?.accounts ?? []);
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<ProxyImportResult["errors"]>([]);
-  const [busy, setBusy] = useState<null | "import" | "all" | "selected" | "delete">(null);
+  const [busy, setBusy] = useState<null | "import" | "all" | "selected" | "delete" | "direct">(null);
   const [del, setDel] = useState<Proxy | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDelete, setBulkDelete] = useState(false);
@@ -397,6 +398,14 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
   const chosen = proxies.filter((p) => selected.has(p.id));
   const chosenAccounts = new Set(chosen.flatMap((p) => proxyUsers(p.id, accounts).map((a) => a.id))).size;
   const healthy = proxies.filter((p) => p.health === "healthy").length;
+  const hasDirect = proxies.some((p) => isDirectProxy(p));
+  // Opt-in direct connection: only this button creates the entry, and no account is moved to it.
+  const addDirect = async () => {
+    setBusy("direct");
+    const r = await act<Proxy>("proxy.addDirect");
+    setBusy(null);
+    if (r) pushToast({ tone: "ok", title: t("Đã thêm kết nối trực tiếp"), body: t("Chưa tài khoản nào dùng nó. Muốn dùng thì chọn nó ở từng tài khoản.") }, 5000);
+  };
   const doImport = async (fromFile: boolean) => {
     setBusy("import");
     const r = await (fromFile ? call<ProxyImportResult | null>("proxy.pickFile") : call<ProxyImportResult>("proxy.import", { text })).catch(() => null);
@@ -441,6 +450,11 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
           <Button size="sm" icon={<Upload className="size-4" />} onClick={() => void doImport(true)}>
             {t("Chọn tệp…")}
           </Button>
+          {!hasDirect && (
+            <Button size="sm" icon={<Plug className="size-4" />} onClick={() => void addDirect()} loading={busy === "direct"} disabled={busy !== null} title={t("Cho phép chọn “không proxy” cho từng tài khoản. Tài khoản đang có proxy vẫn giữ proxy của nó.")}>
+              {t("Thêm kết nối trực tiếp")}
+            </Button>
+          )}
           {proxies.length > 0 && (
             <Button
               size="sm"
@@ -524,7 +538,8 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
             <tbody>
               {proxies.map((p) => {
                 const users = proxyUsers(p.id, accounts);
-                const addr = `${p.host}:${p.port}`;
+                const direct = isDirectProxy(p);
+                const addr = direct ? "—" : `${p.host}:${p.port}`;
                 return (
                   <tr key={p.id} className={cx("border-b border-line align-middle last:border-0", selected.has(p.id) && "bg-ink/4")}>
                     <td className="px-3 py-2.5">
@@ -546,7 +561,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         {addr}
                       </div>
                       <div className="text-xs text-ink-3">
-                        {p.scheme.toUpperCase()} · {p.hasAuth ? t("có mật khẩu") : t("không mật khẩu")}
+                        {direct ? t("Kết nối trực tiếp (không proxy)") : <>{p.scheme.toUpperCase()} · {p.hasAuth ? t("có mật khẩu") : t("không mật khẩu")}</>}
                       </div>
                     </td>
                     <td className="py-2.5 pr-3">

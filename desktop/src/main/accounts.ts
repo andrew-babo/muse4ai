@@ -19,8 +19,10 @@ import { ExtraPages } from "./extraPages";
 import { redact } from "../shared/redact";
 import { accountLoadErrorPage } from "./accountLoadError";
 import { acceptLanguageFor, getLocale, onLocaleChange } from "../shared/i18n";
+import { DIRECT_RULES, isDirectProxy } from "../shared/directConnection";
 
-// One persistent session partition per account, with that account's proxy and no DIRECT fallback (R1, R2).
+// One persistent session partition per account, with that account's proxy and no DIRECT fallback (R1, R2). The one
+// exception is an account the user switched to the opt-in direct entry (shared/directConnection.ts).
 // rev 6 (rules B32): the same partition holds two pages — Muse and Vibes — each in its own hidden window. Both use the
 // one session (cookies, proxy, credentials); the app never reads or copies a cookie between them.
 
@@ -47,6 +49,8 @@ const PAGE_HANG_MS = 8_000;
 const VIBES_BLOCK_URLS = ["*://vibes.ai/*", "*://*.vibes.ai/*"];
 
 function proxyRules(p: Proxy): string {
+  // Only an account whose own proxy is the direct entry goes out directly; no proxy at all stays a dead end (R1).
+  if (isDirectProxy(p)) return DIRECT_RULES;
   if (p.scheme === "socks5") return `socks5://${p.host}:${p.port}`;
   if (p.scheme === "https") return `https://${p.host}:${p.port}`;
   return `${p.host}:${p.port}`;

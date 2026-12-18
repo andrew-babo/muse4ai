@@ -64,7 +64,8 @@ export type ErrorClass =
   | "ANOMALY_REPORTED"
   | "UNKNOWN";
 
-export type ProxyScheme = "http" | "https" | "socks5";
+/** "direct": the built-in entry an account may choose on purpose to go out without a proxy (src/shared/directConnection.ts). */
+export type ProxyScheme = "http" | "https" | "socks5" | "direct";
 export type ProxyHealth = "untested" | "testing" | "healthy" | "failed";
 export type BatchState = "draft" | "running" | "paused" | "done" | "cancelled";
 export type DisplayMode = "full" | "light" | "solid";

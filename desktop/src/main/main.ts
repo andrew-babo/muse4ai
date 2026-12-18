@@ -44,6 +44,7 @@ import { handleProtocols, registerSchemes } from "./protocols";
 import { defaultSettings, Repo } from "./repo";
 import { Services } from "./services";
 import { Vault } from "./vault";
+import { directChosen } from "../shared/directConnection";
 import { autostartEntry, LINUX_DESKTOP_FILE, linuxLaunchTarget, secretBackend, secretsEncrypted } from "../shared/platform";
 import { toastId } from "./toastId";
 import { buildToastXml, launchArgument, resolveNoticeRoute, routeFromActivation, routeFromArgv, runFromActivation, TOAST_ACTIVATOR_CLSID } from "./toast";
@@ -485,6 +486,7 @@ async function boot(): Promise<void> {
     } else {
       ch = new ElectronHttpChannel({
         openPage: () => accounts.channelPage(id),
+        directAllowed: () => directChosen(repo.getAccount(id), (pid) => repo.getProxy(pid)),
         script: () => (gwScript ??= fs.readFileSync(path.join(__dirname, "gateway-page.js"), "utf8")),
       });
     }

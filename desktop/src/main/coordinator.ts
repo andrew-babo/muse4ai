@@ -39,6 +39,7 @@ import { redact, registerSecret } from "../shared/redact";
 import { downloadRetryDelay, preSubmitRetryDelay } from "../shared/retry";
 import { capKey, schedule, type SchedAccount } from "../shared/scheduler";
 import { suggestProxy } from "../shared/proxyShare";
+import { DIRECT_ENTRY, isDirectProxy } from "../shared/directConnection";
 import { clampInt, EXEC_DEFAULTS, GLOBAL_CONCURRENCY_RANGE, inRange, MAX_CONCURRENT_RANGE, SELF_CHECK_FIRST_MS, UI_MAX_RANGE, UI_PAGES_RANGE, UI_PAGE_MIN_FREE_BYTES, type ExecMode, type ExecPath, type HttpReason, type BridgeStatus, EXEC_REASON_LABEL } from "../shared/execution";
 import { anyPathSupports, jobNeeds, type AttachmentNeed } from "../shared/pathCapability";
 import { isShrinkableImage, type FittedImage } from "../shared/imageFit";
@@ -2961,7 +2962,7 @@ export class Coordinator {
     const errors: ProxyImportResult["errors"] = [];
     let added = 0;
     let skipped = 0;
-    let index = this.repo.listProxies().length;
+    let index = this.repo.listProxies().filter((p) => !isDirectProxy(p)).length;
     for (const r of results) {
       if (r.duplicate) {
         skipped++;
@@ -2984,6 +2985,22 @@ export class Coordinator {
       added++;
     }
     return { added, skipped, errors };
+  }
+
+  /**
+   * Opt-in direct connection: the user adds the one "no proxy" entry in Settings › Proxy (a second call returns the
+   * same one) and it is tested once, like an imported proxy. Adding it changes no account: each account still has to
+   * be switched to it on purpose.
+   */
+  async addDirectProxy(): Promise<Proxy> {
+    let p = this.repo.listProxies().find((x) => isDirectProxy(x));
+    if (!p) {
+      p = this.repo.insertProxy({ ...DIRECT_ENTRY, secretRef: null, now: this.now() });
+      this.d.emit("proxy", p);
+      this.d.log("info", "proxy", "direct.added", { id: p.id });
+    }
+    await this.testProxy(p.id).catch(() => undefined);
+    return this.repo.getProxy(p.id) ?? p;
   }
 
   proxyCreds(proxyId: string): ProxyCreds {

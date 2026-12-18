@@ -108,6 +108,12 @@ export class ElectronHttpChannel implements HttpChannel {
       script: () => string;
       /** R94 — a closed channel keeps its page this long (default 5 min), then unloads it. */
       unloadAfterMs?: number;
+      /**
+       * Opt-in direct connection: true only while this account itself chose the direct entry (read live, see
+       * `directChosen`). Then going out without a proxy is what the user asked for; for every other account a route
+       * that resolves to DIRECT is still refused.
+       */
+      directAllowed?: () => boolean;
     },
   ) {}
 
@@ -203,7 +209,7 @@ export class ElectronHttpChannel implements HttpChannel {
       this.open = false;
     }
     const resolved = await p.resolveProxy(GW_PROXY_CHECK_URL).catch(() => "DIRECT");
-    if (isDirect(resolved)) throw new ChannelError("Proxy của tài khoản không dùng được cho kênh trực tiếp", "proxy");
+    if (isDirect(resolved) && !this.deps.directAllowed?.()) throw new ChannelError("Proxy của tài khoản không dùng được cho kênh trực tiếp", "proxy");
     // Up to: wake wait + socket + handshake, twice when the first socket fails (client.ts connect()).
     this.lastWake = null;
     const r = await this.call(ConnectResult, "connect()", "connect", GW_CONNECT_TIMEOUT_MS);
@@ -350,7 +356,7 @@ export class ElectronHttpChannel implements HttpChannel {
     try {
       const p = await this.ensurePage();
       const resolved = await p.resolveProxy(GW_PROXY_CHECK_URL).catch(() => "DIRECT");
-      if (isDirect(resolved)) return { ok: false, reason: "proxy", message: "Proxy của tài khoản không dùng được cho kênh trực tiếp" };
+      if (isDirect(resolved) && !this.deps.directAllowed?.()) return { ok: false, reason: "proxy", message: "Proxy của tài khoản không dùng được cho kênh trực tiếp" };
       const r = await this.call(ProbeResult, "probe()", "probe", GW_CONNECT_TIMEOUT_MS + GW_JSON_TIMEOUT_MS + 5_000);
       this.open = r.ok;
       if (r.ok) return { ok: true, reason: null, message: "" };

@@ -7,6 +7,7 @@ import { formatLatency, formatNumber, formatTime } from "@shared/format";
 import type { Account, CapabilityKey, Proxy } from "@shared/types";
 import { validateAlias } from "@shared/validate";
 import { namesSummary, proxyUsers, suggestProxy } from "@shared/proxyShare";
+import { isDirectProxy } from "@shared/directConnection";
 import { Avatar } from "../components/Avatar";
 import { Band } from "../components/EmployeeBits";
 import { ProxyPicker } from "../components/ProxyPicker";
@@ -204,7 +205,7 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
             {proxy ? (
               <>
                 <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
-                {proxy.label} · {proxy.country ?? "?"}
+                {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label} · {proxy.country ?? "?"}
                 {proxy.latencyMs ? <span className="font-mono text-xs text-ink-2"> {formatLatency(proxy.latencyMs)}</span> : null}
               </>
             ) : (
@@ -600,7 +601,9 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
   const accounts = useUi((s) => s.snap?.accounts ?? []);
   const proxies = useUi((s) => s.snap?.proxies ?? []);
   const healthy = useMemo(() => proxies.filter((p) => p.health === "healthy"), [proxies]);
-  const freeCount = useMemo(() => healthy.filter((p) => !accounts.some((a) => a.proxyId === p.id)).length, [healthy, accounts]);
+  // The counts in the hint are about real proxies; the opt-in direct connection is listed but never counted or pre-chosen.
+  const healthyReal = useMemo(() => healthy.filter((p) => !isDirectProxy(p)), [healthy]);
+  const freeCount = useMemo(() => healthyReal.filter((p) => !accounts.some((a) => a.proxyId === p.id)).length, [healthyReal, accounts]);
   const [avatar, setAvatar] = useState(accounts.length % 8);
   const [alias, setAlias] = useState("");
   const [proxyId, setProxyId] = useState<string | null>(null);
@@ -645,11 +648,12 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
       </Field>
       <Field
         label={t("Proxy")}
+        error={touched && !chosen && healthy.length > 0 ? t("Chọn một proxy hoặc kết nối trực tiếp") : null}
         hint={
-          healthy.length === 0
+          healthyReal.length === 0
             ? undefined
             : freeCount > 0
-              ? t("{freeCount} proxy chưa dùng · {usedCount} đang dùng (dùng chung được).", { freeCount, usedCount: healthy.length - freeCount })
+              ? t("{freeCount} proxy chưa dùng · {usedCount} đang dùng (dùng chung được).", { freeCount, usedCount: healthyReal.length - freeCount })
               : t("Mọi proxy khoẻ đều đang dùng — chọn một proxy để dùng chung, hoặc nhập thêm proxy.")
         }
       >
