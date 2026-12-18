@@ -78,6 +78,8 @@ const TEXT = {
   given: ["{code} given to {name} — {label}", "Đã giao {code} cho {name} — {label}"],
   file_line: ["  {name} ({size}) {url}", "  {name} ({size}) {url}"],
   files_head: ["Files:", "Tệp:"],
+  choices_head: ["Muse offers:", "Muse đưa ra các lựa chọn:"],
+  choices_reply: ["Answer with: muse4ai reply {code} \"<option>\"", "Trả lời bằng: muse4ai reply {code} \"<lựa chọn>\""],
   cut: ["(the answer was cut; the full text is among the files)", "(câu trả lời bị cắt; bản đầy đủ nằm trong các tệp)"],
   no_answer: ["(no answer)", "(chưa có câu trả lời)"],
   more: ["More: add --before {code}", "Còn nữa: thêm --before {code}"],
@@ -578,6 +580,26 @@ function fileLines(files) {
   return (files ?? []).map((f) => t("file_line", { name: f.name, size: size(f.bytes), url: f.download_url ?? "" }).trimEnd());
 }
 
+/**
+ * The verified options Muse offered, numbered for a person; empty when it offered none.
+ * Labels print exactly as the API returns them — already verified and bounded by the app —
+ * so the text shown is the text `reply` matches; the CLI only displays, never rebuilds.
+ * A blank label is not an option a person can answer with (the app filters those too),
+ * so it never becomes a phantom numbered line; a padded real label keeps its spacing.
+ */
+function choiceLines(choices) {
+  if (!Array.isArray(choices)) return [];
+  const options = [];
+  for (const c of choices) {
+    if (!Array.isArray(c?.options)) continue;
+    for (const o of c.options) if (typeof o === "string" && o.trim()) options.push(o);
+  }
+  return options.length ? [t("choices_head"), ...options.map((o, i) => `  ${i + 1}. ${o}`)] : [];
+}
+
+/** Whether the task is actually waiting for a reply: the API's own action list says so. */
+const waitingForReply = (task) => (Array.isArray(task.actions) ? task.actions.includes("reply") : task.status === "done");
+
 /** Waits until the task ends, the time given runs out, or the user stops waiting (the task itself goes on). */
 async function waitFor(ctx, code, totalS, first) {
   const deadline = totalS === undefined ? Infinity : Date.now() + totalS * 1000;
@@ -622,6 +644,9 @@ function finish(ctx, r, totalS) {
   else {
     note(`${task.id} · ${task.label}${task.error ? ` — ${task.error.message}` : task.note ? ` — ${task.note}` : ""}`);
     if (task.result?.text) out(task.result.text);
+    const choices = choiceLines(task.result?.choices);
+    // The hint only when a reply can actually be sent: not on a timeout, failure or cancellation.
+    if (choices.length) note([...choices, ...(waitingForReply(task) && !r.timed_out ? [t("choices_reply", { code: task.id })] : [])].join("\n"));
     if (task.result?.truncated) note(t("cut"));
     const files = fileLines(task.result?.files);
     if (files.length) note([t("files_head"), ...files].join("\n"));
@@ -668,8 +693,15 @@ async function cmdWait(ctx, [code], flags) {
   return finish(ctx, await waitFor(ctx, code, total, null), total);
 }
 
-function taskText(task) {
-  const lines = [`${task.id} · ${task.employee?.name ?? ""} (${task.employee?.handle ?? ""}) · ${task.label}`, task.title];
+/**
+ * `task` in words: the transcript on stdout, each turn's options on stderr under that turn
+ * (flushed in turn order, so a terminal reads them in place and a pipe keeps stdout clean).
+ * An autonomous task's already-answered turns show their options without the reply hint;
+ * the hint appears once, under the newest turn, only when the task waits for a reply.
+ * With no choices anywhere this writes exactly what it always wrote.
+ */
+function showTask(task) {
+  let lines = [`${task.id} · ${task.employee?.name ?? ""} (${task.employee?.handle ?? ""}) · ${task.label}`, task.title];
   const times = [`${t("t_given")} ${when(task.created_at)}`];
   if (task.started_at) times.push(`${t("t_started")} ${when(task.started_at)}`);
   if (task.ended_at) times.push(`${t("t_ended")} ${when(task.ended_at)}`);
@@ -677,19 +709,28 @@ function taskText(task) {
   lines.push(times.join(" · "));
   if (task.error?.message) lines.push(task.error.message);
   else if (task.note) lines.push(task.note);
-  for (const turn of task.turns ?? []) {
+  const turns = Array.isArray(task.turns) ? task.turns : [];
+  turns.forEach((turn, i) => {
     lines.push("", `[${turn.no}] ▸ ${turn.message}${turn.new_conversation ? `\n    ${t("new_conversation")}` : ""}`);
     if (turn.answer?.text) lines.push(`[${turn.no}] ◂ ${turn.answer.text}${turn.answer.truncated ? `\n    ${t("cut")}` : ""}`);
     else lines.push(`[${turn.no}] ◂ ${turn.error ?? t("no_answer")}`);
+    const choices = choiceLines(turn.answer?.choices);
+    if (choices.length) {
+      out(lines.join("\n"));
+      lines = [];
+      const hint = i === turns.length - 1 && waitingForReply(task) ? [`    ${t("choices_reply", { code: task.id })}`] : [];
+      note([...choices.map((l) => `    ${l}`), ...hint].join("\n"));
+    }
     const files = fileLines(turn.files);
     if (files.length) lines.push(t("files_head"), ...files);
-  }
+  });
   if (task.events?.length) lines.push("", t("l_history"), ...task.events.map((e) => `  ${when(e.at)}  ${e.text}`));
-  return lines.join("\n");
+  if (lines.length) out(lines.join("\n"));
 }
 async function cmdTask(ctx, [code]) {
   const r = await request(ctx, "GET", `/v1/tasks/${enc(code)}`);
-  show(ctx, r.data, () => taskText(r.data.task));
+  if (ctx.json) out(JSON.stringify(r.data, null, 2));
+  else showTask(r.data.task);
   return EXIT.ok;
 }
 async function cmdTasks(ctx, _args, flags) {

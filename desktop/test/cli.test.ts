@@ -261,6 +261,316 @@ describe("AC-API-06 the muse4ai command line: commands, --json, exit codes", () 
     expect((await cli(["task", "V-9999"])).code).toBe(1);
   }, 90_000);
 
+  it("Muse's offered options (#31): numbered on stderr with the reply hint, stdout answer-only, labels exactly as returned", async () => {
+    // A stand-in app returning one task exactly as the API builds it, choices included.
+    const turn = (no: number, message: string, text: string | null, options?: string[]) => ({
+      no, message, status: text === null ? "running" : "done", new_conversation: false, error: null,
+      answer: text === null ? null : { text, truncated: false, choices: options ? [{ options }] : [] }, files: [],
+    });
+    let task: Record<string, unknown> = {};
+    const app = await fake((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ task }));
+    });
+    const base = {
+      id: "V-0012", employee: { name: "Scriptwriter", handle: "scriptwriter" }, title: "Pick a lighting style",
+      note: null, error: null, created_at: "2026-12-17T00:00:00Z", started_at: null, ended_at: null, events: [],
+    };
+    // Waiting for a reply: labels keep their exact spacing, stdout is the answer alone.
+    const options = [" Soft  lighting ", "Bright lighting"];
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "Which lighting do you prefer?", truncated: false, choices: [{ options }], files: [] },
+      turns: [turn(1, "Pick a lighting style", "Which lighting do you prefer?", options)],
+    };
+    const waited = await cli(["wait", "V-0012"], { url: app.url });
+    expect(waited.code).toBe(0);
+    expect(waited.out).toBe("Which lighting do you prefer?\n");
+    expect(waited.err).toContain("Muse offers:\n  1.  Soft  lighting \n  2. Bright lighting\n");
+    expect(waited.err).toContain('Answer with: muse4ai reply V-0012 "<option>"');
+    const shown = await cli(["task", "V-0012"], { url: app.url });
+    expect(shown.code).toBe(0);
+    expect(shown.out).not.toContain("Soft");
+    expect(shown.err).toContain("    Muse offers:\n      1.  Soft  lighting \n      2. Bright lighting\n");
+    expect(shown.err).toContain('    Answer with: muse4ai reply V-0012 "<option>"');
+    const vi = await cli(["wait", "V-0012"], { url: app.url, lang: "vi" });
+    expect(vi.err).toContain("Muse đưa ra các lựa chọn:");
+    expect(vi.err).toContain('Trả lời bằng: muse4ai reply V-0012 "<lựa chọn>"');
+    // --json is the API's answer untouched, nothing added on stderr.
+    const json = await cli(["wait", "V-0012", "--json"], { url: app.url });
+    expect(json.code).toBe(0);
+    expect(json.err).toBe("");
+    expect(json.json.task.result.choices).toEqual([{ options }]);
+
+    // Autonomous: the first turn's options were already answered by the app, so they show
+    // under their turn with no hint; the newest turn has none, so no hint anywhere.
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"], autonomous: true,
+      result: { text: "Done in soft light.", truncated: false, choices: [], files: [] },
+      turns: [turn(1, "Pick a lighting style", "Which lighting do you prefer?", options), turn(2, " Soft  lighting ", "Done in soft light.")],
+    };
+    const auto = await cli(["task", "V-0012"], { url: app.url });
+    expect(auto.out).not.toContain("Muse offers");
+    expect(auto.err).toContain("      1.  Soft  lighting \n");
+    expect(auto.err).not.toContain("Answer with");
+    // Still running (the follow-up is under way): options show, hint does not.
+    task = { ...task, status: "running", label: "Running", actions: ["cancel"], turns: [turn(1, "Pick a lighting style", "Which lighting do you prefer?", options), turn(2, " Soft  lighting ", null)] };
+    const running = await cli(["task", "V-0012"], { url: app.url });
+    expect(running.err).toContain("Bright lighting");
+    expect(running.err).not.toContain("Answer with");
+
+    // Failed after offering options: they still show for the record, but no reply can be
+    // sent, so no hint — and the failure exit code is unchanged.
+    task = {
+      ...base, status: "failed", label: "Failed", actions: ["rerun"], error: { message: "It broke." },
+      result: { text: "Which lighting do you prefer?", truncated: false, choices: [{ options }], files: [] },
+      turns: [turn(1, "Pick a lighting style", "Which lighting do you prefer?", options)],
+    };
+    const failed = await cli(["wait", "V-0012"], { url: app.url });
+    expect(failed.code).toBe(3);
+    expect(failed.out).toBe("Which lighting do you prefer?\n");
+    expect(failed.err).toContain("Muse offers:\n  1.  Soft  lighting \n  2. Bright lighting\n");
+    expect(failed.err).not.toContain("Answer with");
+
+    // No choices: byte-identical to before this change, both commands.
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "All done.", truncated: false, choices: [], files: [] },
+      turns: [turn(1, "Pick a lighting style", "All done.")],
+    };
+    const plainWait = await cli(["wait", "V-0012"], { url: app.url });
+    expect(plainWait).toMatchObject({ code: 0, out: "All done.\n", err: "V-0012 · Done\n" });
+    const plainTask = await cli(["task", "V-0012"], { url: app.url, env: { TZ: "UTC" } });
+    expect(plainTask.err).toBe("");
+    expect(plainTask.out).toBe(
+      "V-0012 · Scriptwriter (scriptwriter) · Done\nPick a lighting style\ngiven 2026-12-17 00:00\n\n[1] ▸ Pick a lighting style\n[1] ◂ All done.\n",
+    );
+  }, 60_000);
+
+  it("Muse's offered options (#31), adversarial: malformed shapes never crash, labels verbatim, hint only when a reply can be sent", async () => {
+    // Same stand-in app; the payload is mutated per slice. Shapes the real API never sends
+    // (it verifies and bounds choices in shared/museChoices.ts) are pinned anyway, so a
+    // changed or older app can never crash the CLI or pollute stdout.
+    const turn = (no: number, message: string, text: string | null, choices?: unknown, files: unknown[] = []) => ({
+      no, message, status: text === null ? "running" : "done", new_conversation: false, error: null,
+      answer: text === null ? null : { text, truncated: false, ...(choices === undefined ? {} : { choices }) }, files,
+    });
+    let task: Record<string, unknown> = {};
+    const app = await fake((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ task }));
+    });
+    const base = {
+      id: "V-0012", employee: { name: "Scriptwriter", handle: "scriptwriter" }, title: "Pick",
+      note: null, error: null, created_at: "2026-12-17T00:00:00Z", started_at: null, ended_at: null, events: [],
+    };
+    const done = (choices: unknown, extra: Record<string, unknown> = {}) => ({
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "Which one?", truncated: false, choices, files: [] },
+      turns: [turn(1, "Pick", "Which one?", choices)], ...extra,
+    });
+    const wait = (args: string[] = [], o: RunOpts = {}) => cli(["wait", "V-0012", ...args], { url: app.url, ...o });
+    const show = (args: string[] = [], o: RunOpts = {}) => cli(["task", "V-0012", ...args], { url: app.url, ...o });
+    const hints = (err: string) => err.split("Answer with").length - 1;
+
+    // Malformed choices: only real string options survive, renumbered from 1, no crash.
+    task = done([null, 42, "loose", {}, { options: "nope" }, { options: [null, 42, true, {}, ["nested"], "Real"] }, { options: [] }]);
+    let r = await wait();
+    expect(r).toMatchObject({ code: 0, out: "Which one?\n" });
+    expect(r.err).toBe('V-0012 · Done\nMuse offers:\n  1. Real\nAnswer with: muse4ai reply V-0012 "<option>"\n');
+    // Not an array at all, missing, and null: no head, no hint, byte-identical to no choices.
+    for (const choices of ["nope", 42, null, undefined, [], [{ options: [] }]]) {
+      task = done(choices);
+      r = await wait();
+      expect(r, JSON.stringify(choices)).toMatchObject({ code: 0, out: "Which one?\n", err: "V-0012 · Done\n" });
+    }
+    // Blank and whitespace-only labels are not options a person can answer with (the app
+    // filters them too); a padded real label keeps its exact spacing.
+    task = done([{ options: ["", "   ", "\t", " Padded "] }]);
+    r = await wait();
+    expect(r.err).toBe('V-0012 · Done\nMuse offers:\n  1.  Padded \nAnswer with: muse4ai reply V-0012 "<option>"\n');
+
+    // Verbatim labels: duplicates, unicode/emoji/RTL, quotes, shell metacharacters, a
+    // leading dash, tabs, and a 2,000-character label (the app's own bound) all print
+    // exactly as returned, on stderr only. The hint never embeds a label, so a quoted
+    // label cannot break the suggested command.
+    const long = "x".repeat(2000);
+    const wild = ["Same", "Same", "🎬 Ánh sáng — مرحبا e\u0301", 'Say "yes" now', "$(rm -rf ~) `whoami`", "-rf", "a\tb", long];
+    task = done([{ options: wild }]);
+    r = await wait();
+    expect(r.out).toBe("Which one?\n");
+    expect(r.err).toBe(`V-0012 · Done\nMuse offers:\n${wild.map((o, i) => `  ${i + 1}. ${o}`).join("\n")}\nAnswer with: muse4ai reply V-0012 "<option>"\n`);
+    // Newline and ANSI escapes inside a label print verbatim too — display-only, exactly
+    // as returned, per #31; the app verifies labels before they reach the API. Stdout
+    // stays clean either way.
+    task = done([{ options: ["line one\nline two", "\u001b[31mred\u001b[0m"] }]);
+    r = await wait();
+    expect(r.out).toBe("Which one?\n");
+    expect(r.err).toContain("  1. line one\nline two\n  2. \u001b[31mred\u001b[0m\n");
+
+    // Many options and several groups: one continuous numbering (20 is the app's
+    // per-group bound), groups in the order returned.
+    const twenty = Array.from({ length: 20 }, (_, i) => `option ${i + 1}`);
+    task = done([{ options: twenty }, { options: ["extra A", "extra B"] }]);
+    r = await wait();
+    expect(r.err).toContain("  1. option 1\n");
+    expect(r.err).toContain("  20. option 20\n  21. extra A\n  22. extra B\n");
+    expect(hints(r.err)).toBe(1);
+
+    // The hint follows the API's action list, with the status as fallback for an older
+    // app that sends no list: missing or malformed actions on a done task still hint,
+    // an explicit empty list does not.
+    for (const [actions, hinted] of [[["reply"], true], [["reply", "cancel"], true], [[], false], [["rerun"], false], [undefined, true], ["reply", true], [null, true]] as const) {
+      task = done([{ options: ["A"] }], { actions });
+      r = await wait();
+      expect(hints(r.err), JSON.stringify(actions)).toBe(hinted ? 1 : 0);
+      expect(r.err).toContain("  1. A\n");
+    }
+
+    // Ended without a reply path and still-going states: options for the record, no
+    // hint, exit codes unchanged. (The real API sends result only for a done task, so
+    // the running/cancelled slices also pin the defensive path.)
+    for (const [status, label, actions, code] of [["cancelled", "Cancelled", ["rerun"], 3], ["failed", "Failed", ["rerun"], 3]] as const) {
+      task = { ...done([{ options: ["A"] }]), status, label, actions };
+      r = await wait();
+      expect(r.code, status).toBe(code);
+      expect(r.err).toContain("  1. A\n");
+      expect(hints(r.err), status).toBe(0);
+      const shownTask = await show();
+      expect(shownTask.code, status).toBe(0); // `task` itself always exits 0
+      expect(hints(shownTask.err), status).toBe(0);
+    }
+    // Timeout while running: exit 4, no hint even if a result somehow carries options;
+    // the realistic shape (result null) shows no options at all.
+    task = { ...done([{ options: ["A"] }]), status: "running", label: "Running", actions: ["cancel"] };
+    r = await wait(["--timeout", "0"]);
+    expect(r.code).toBe(4);
+    expect(r.err).toContain("  1. A\n");
+    expect(hints(r.err)).toBe(0);
+    task = { ...task, result: null };
+    r = await wait(["--timeout", "0"]);
+    expect(r.code).toBe(4);
+    expect(r.err).not.toContain("Muse offers");
+    expect(hints(r.err)).toBe(0);
+    // A done task is never a timeout, whatever the time given.
+    task = done([{ options: ["A"] }]);
+    r = await wait(["--timeout", "0"]);
+    expect(r.code).toBe(0);
+    expect(hints(r.err)).toBe(1);
+
+    // Truncated answer and files keep their order after the options and hint.
+    task = done([{ options: ["A"] }]);
+    (task.result as Record<string, unknown>).truncated = true;
+    (task.result as Record<string, unknown>).files = [{ name: "a.md", bytes: 3, download_url: "http://x/a.md" }];
+    r = await wait();
+    expect(r.err).toBe('V-0012 · Done\nMuse offers:\n  1. A\nAnswer with: muse4ai reply V-0012 "<option>"\n(the answer was cut; the full text is among the files)\nFiles:\n  a.md (3 B) http://x/a.md\n');
+
+    // --json is the payload untouched for both commands, malformed choices included,
+    // with nothing on stderr.
+    task = done([{ options: wild }]);
+    const waitJson = await wait(["--json"]);
+    expect(waitJson.code).toBe(0);
+    expect(waitJson.err).toBe("");
+    expect(waitJson.json).toEqual({ task, timed_out: false });
+    const taskJson = await show(["--json"]);
+    expect(taskJson.err).toBe("");
+    expect(taskJson.json).toEqual({ task });
+
+    // Multi-turn task view: each turn's options under that turn, the hint exactly once
+    // under the newest turn, files and history still on stdout, nothing lost or doubled
+    // at the flush boundaries. Exact stdout and stderr, in Vietnamese too.
+    const file = [{ name: "a.md", bytes: 3, download_url: "http://x/a.md" }];
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "Third?", truncated: false, choices: [{ options: ["E", "F"] }], files: [] },
+      turns: [
+        turn(1, "First", "First?", [{ options: ["A", "B"] }], file),
+        turn(2, "A", "Second?", [{ options: ["C", "D"] }]),
+        turn(3, "C", "Third?", [{ options: ["E", "F"] }]),
+      ],
+      events: [{ at: "2026-12-17T01:00:00Z", kind: "note", text: "something happened" }],
+    };
+    r = await show([], { env: { TZ: "UTC" } });
+    expect(r.code).toBe(0);
+    expect(r.out).toBe(
+      "V-0012 · Scriptwriter (scriptwriter) · Done\nPick\ngiven 2026-12-17 00:00\n\n[1] ▸ First\n[1] ◂ First?\nFiles:\n  a.md (3 B) http://x/a.md\n\n[2] ▸ A\n[2] ◂ Second?\n\n[3] ▸ C\n[3] ◂ Third?\n\nHistory:\n  2026-12-17 01:00  something happened\n",
+    );
+    expect(r.err).toBe(
+      '    Muse offers:\n      1. A\n      2. B\n    Muse offers:\n      1. C\n      2. D\n    Muse offers:\n      1. E\n      2. F\n    Answer with: muse4ai reply V-0012 "<option>"\n',
+    );
+    const viTask = await show([], { lang: "vi" });
+    expect(viTask.err).toContain("    Muse đưa ra các lựa chọn:\n      1. A\n");
+    expect(viTask.err).toContain('    Trả lời bằng: muse4ai reply V-0012 "<lựa chọn>"');
+    expect(viTask.err.split("Trả lời bằng").length - 1).toBe(1);
+
+    // Newest turn without options: earlier options show, no hint anywhere, even though
+    // the task waits for a reply to the newest turn.
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "Plain.", truncated: false, choices: [], files: [] },
+      turns: [turn(1, "First", "First?", [{ options: ["A"] }]), turn(2, "A", "Plain.", [])],
+    };
+    r = await show();
+    expect(r.err).toBe("    Muse offers:\n      1. A\n");
+    // No choices field anywhere: byte-identical task view.
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "Plain.", truncated: false, files: [] },
+      turns: [turn(1, "First", "Plain.")],
+    };
+    r = await show([], { env: { TZ: "UTC" } });
+    expect(r.err).toBe("");
+    expect(r.out).toBe("V-0012 · Scriptwriter (scriptwriter) · Done\nPick\ngiven 2026-12-17 00:00\n\n[1] ▸ First\n[1] ◂ Plain.\n");
+
+    // The other doors into the same ending: `reply --wait` shows the new options and
+    // hint, and a wait that polls through running shows them once, at the end.
+    task = done([{ options: ["A", "B"] }]);
+    r = await cli(["reply", "V-0012", "A", "--wait"], { url: app.url });
+    expect(r).toMatchObject({ code: 0, out: "Which one?\n" });
+    expect(hints(r.err)).toBe(1);
+    let polls = 0;
+    const polling = await fake((_req, res) => {
+      polls += 1;
+      const t = polls === 1 ? { ...done([{ options: ["A"] }]), status: "running", label: "Running", actions: ["cancel"], result: null } : done([{ options: ["A"] }]);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ task: t }));
+    });
+    r = await cli(["wait", "V-0012"], { url: polling.url });
+    expect(r.code).toBe(0);
+    expect(r.err).toBe('V-0012 · Running\nV-0012 · Done\nMuse offers:\n  1. A\nAnswer with: muse4ai reply V-0012 "<option>"\n');
+
+    // Empty answer text with options, and a note beside them: options and hint still
+    // show, stdout stays empty, order is label, options, hint.
+    task = done([{ options: ["A"] }], { note: "waiting on you" });
+    (task.result as Record<string, unknown>).text = "";
+    r = await wait();
+    expect(r).toMatchObject({ code: 0, out: "" });
+    expect(r.err).toBe('V-0012 · Done — waiting on you\nMuse offers:\n  1. A\nAnswer with: muse4ai reply V-0012 "<option>"\n');
+    // A turn whose answer text is empty still shows its options under the turn.
+    task = {
+      ...base, status: "done", label: "Done", actions: ["reply"],
+      result: { text: "", truncated: false, choices: [{ options: ["A"] }], files: [] },
+      turns: [turn(1, "First", "", [{ options: ["A"] }])],
+    };
+    r = await show();
+    expect(r.out).toContain("[1] ◂ (no answer)\n");
+    expect(r.err).toBe('    Muse offers:\n      1. A\n    Answer with: muse4ai reply V-0012 "<option>"\n');
+
+    // The caller's key never prints, even inside a label the other side sends back.
+    task = done([{ options: ["use msk_testsecret123 please"] }]);
+    r = await wait([], { key: "msk_testsecret123" });
+    expect(r.err).toContain("  1. use msk_… please\n");
+    expect(r.err + r.out).not.toContain("msk_testsecret123");
+
+    // A malformed transcript shape cannot crash `task`: no turns, no options, the
+    // header exactly as a task with no turns has always printed.
+    for (const turns of ["nope", null, undefined, 42, {}]) {
+      task = { ...base, status: "done", label: "Done", actions: ["reply"], result: null, turns };
+      r = await show([], { env: { TZ: "UTC" } });
+      expect(r, JSON.stringify(turns)).toMatchObject({ code: 0, err: "", out: "V-0012 · Scriptwriter (scriptwriter) · Done\nPick\ngiven 2026-12-17 00:00\n" });
+    }
+  }, 90_000);
+
   it("a task still going: --timeout ends the waiting with exit 4 and the task goes on; cancel ends it and waiting then exits 3; rerun sends it again", async () => {
     await bienKich();
     h.gwCfg(A).completeMs = 60_000;
