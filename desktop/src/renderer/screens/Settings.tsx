@@ -56,7 +56,7 @@ export function Settings() {
               <li key={item.key}>
                 <button type="button" aria-current={tab === item.key ? "page" : undefined} onClick={() => navigate(`/settings/${item.key}`)} className={cx("flex h-10 w-full items-center gap-2.5 rounded-[12px] px-3 text-base", tab === item.key ? "bg-surface font-semibold text-ink shadow-sm" : "text-ink-2 hover:bg-surface/60 hover:text-ink")}>
                   <item.icon className="size-4" aria-hidden />
-                  <span className="flex-1 text-left">{t(item.label)}</span>
+                  <span className="flex-1 text-start">{t(item.label)}</span>
                   {item.key === "about" && updateDot && <span className="size-2 rounded-full bg-accent" aria-label={t("Có bản mới")} />}
                 </button>
               </li>
@@ -73,7 +73,7 @@ export function Settings() {
 
 function Card({ title, children, sub }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section className="glass-card mb-4 rounded-lg p-5">
+    <section className="glass-card mb-4 rounded-sg p-5">
       <h2 className="text-md font-semibold text-ink">{title}</h2>
       {sub && <p className="mt-1 text-sm text-ink-2">{sub}</p>}
       <div className="mt-4 flex flex-col gap-4">{children}</div>
@@ -214,7 +214,7 @@ function SecuritySettings() {
     <>
       <SecretStoreNotice store={store} />
       <Card title={t("Dữ liệu nằm trên máy này")} sub={t("Không có máy chủ hay tài khoản Muse4AI nào cả.")}>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-2">
+        <ul className="list-disc space-y-1.5 ps-5 text-sm text-ink-2">
           <li>{secretLine(store)}</li>
           <li>{t("Phiên đăng nhập Muse nằm trong hồ sơ trình duyệt riêng của từng tài khoản; em không lưu mật khẩu hay mã xác nhận.")}</li>
           <li>{t("Mỗi tài khoản luôn đi qua proxy của nó. Proxy lỗi thì tài khoản dừng, không bao giờ tự đi mạng trực tiếp.")}</li>
@@ -280,11 +280,11 @@ function Diagnostics() {
 /** The macOS build is installed by its own script: the same three steps bring a new build in, data untouched. */
 function MacManualUpdate() {
   return (
-    <details className="group border-t border-line pt-4">
+    <details className="group border-t border-sine pt-4">
       <summary className="cursor-pointer select-none text-base text-ink marker:text-ink-3">{t("Cập nhật bản macOS (zip)")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p className="text-sm leading-relaxed text-ink-2">{t("Bản macOS chưa tự cài bản mới: tải gói zip mới rồi chạy lại tệp cài. Dữ liệu, tài khoản và thư viện nằm ngoài app nên được giữ nguyên.")}</p>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-2">
+        <ol className="list-decimal space-y-1.5 ps-5 text-sm text-ink-2">
           <li>{t("Tải tệp Muse4AI-…-mac-arm64.zip mới, chạy shasum -a 256 với tệp zip rồi so kết quả với SHA-256 trên trang Tải về. Tệp .sha256 là tuỳ chọn, có trên GitHub Releases.")}</li>
           <li>{t("Giải nén rồi mở “Install Muse4AI.command”: tệp cài yêu cầu Muse4AI đang chạy thoát, chép bản mới vào chỗ bản cũ rồi mở lại.")}</li>
           <li>{t("Nếu macOS chặn tệp cài vì chưa ký số: vào Cài đặt hệ thống › Quyền riêng tư & Bảo mật rồi bấm “Vẫn mở”.")}</li>
@@ -297,11 +297,11 @@ function MacManualUpdate() {
 function LinuxManualUpdate() {
   const cmd = "tar -xzf Muse4AI-*-linux-x64.tar.gz && cd Muse4AI-*-linux-x64 && ./install.sh";
   return (
-    <details className="group border-t border-line pt-4">
+    <details className="group border-t border-sine pt-4">
       <summary className="cursor-pointer select-none text-base text-ink marker:text-ink-3">{t("Cập nhật bản Linux (tar.gz)")}</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p className="text-sm leading-relaxed text-ink-2">{t("Bản Linux chưa tự cài bản mới: tải gói mới về rồi đăng ký nó thay cho bản cũ. Dữ liệu, tài khoản và thư viện nằm ngoài thư mục app nên được giữ nguyên.")}</p>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-2">
+        <ol className="list-decimal space-y-1.5 ps-5 text-sm text-ink-2">
           <li>{t("Tải tệp Muse4AI-…-linux-x64.tar.gz mới cùng tệp .sha256, rồi kiểm bằng lệnh sha256sum -c với tệp .sha256 đó.")}</li>
           <li>{t("Thoát Muse4AI: chạy ./muse4ai --quit, hoặc chọn Thoát ở biểu tượng khay.")}</li>
           <li>{t("Chạy lệnh dưới trong thư mục chứa tệp vừa tải: gói được giải nén ra thư mục mới, lối tắt trong menu và lệnh muse4ai trỏ sang bản mới.")}</li>
@@ -344,14 +344,14 @@ function About() {
       {/* Updates sit right under the version so a waiting update is seen without scrolling. */}
       <UpdateCard>
         {IS_LINUX ? <LinuxManualUpdate /> : IS_MAC ? <MacManualUpdate /> : (
-        <details className="group border-t border-line pt-4">
+        <details className="group border-t border-sine pt-4">
           <summary className="cursor-pointer select-none text-base text-ink marker:text-ink-3">{t("Cài thủ công (EXE hoặc ZIP)")}</summary>
           <div className="mt-3 flex flex-col gap-3">
         <p className="text-sm leading-relaxed text-ink-2">
           {t("Cách dễ nhất: chạy tệp Muse4AI-…-Setup-win-x64.exe mới và chọn English, Tiếng Việt, 简体中文 hoặc 日本語 — bộ cài tự đóng Muse4AI nếu app đang mở. Bộ cài EXE dùng chung trình cài với gói ZIP nên cũng giữ dữ liệu và tự quay lại bản cũ nếu lỗi.")}
         </p>
         <p className="text-sm font-medium text-ink">{t("Hoặc cài từ gói ZIP:")}</p>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-2">
+        <ol className="list-decimal space-y-1.5 ps-5 text-sm text-ink-2">
           <li>{t("Tải tệp Muse4AI-…-win-x64.zip mới và giải nén.")}</li>
           <li>{t("Thoát Muse4AI (chuột phải biểu tượng dưới khay → Thoát).")}</li>
           <li>{t("Mở PowerShell trong thư mục vừa giải nén và chạy lệnh dưới. Trình cài kiểm mã SHA-256 trước khi chép và tự quay lại bản cũ nếu lỗi.")}</li>
@@ -443,7 +443,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
   };
   return (
     <div className="flex flex-col gap-4">
-      <section className="glass-card rounded-lg p-5">
+      <section className="glass-card rounded-sg p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-md font-semibold text-ink">{t("Nhập proxy")}</h2>
@@ -452,7 +452,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                 : t("Mỗi dòng một proxy (hoặc dán nguyên chuỗi cách nhau bằng dấu cách): host:port:user:pass hoặc http://user:pass@host:port. Mật khẩu được mã hoá trên máy.")}</p>
           </div>
         </div>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={compact ? 4 : 5} placeholder={"proxy.example.com:8080:user:pass\nsocks5://user:pass@10.0.0.2:1080"} aria-label={t("Danh sách proxy")} className="mt-3 w-full resize-none rounded-[12px] border border-line-strong bg-surface p-3 font-mono text-sm text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" spellCheck={false} />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={compact ? 4 : 5} placeholder={"proxy.example.com:8080:user:pass\nsocks5://user:pass@10.0.0.2:1080"} aria-label={t("Danh sách proxy")} className="mt-3 w-full resize-none rounded-[12px] border border-sine-strong bg-surface p-3 font-mono text-sm text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent" spellCheck={false} />
         {errors.length > 0 && (
           <ul className="mt-2 space-y-0.5 text-sm text-danger-ink" role="alert">
             {errors.slice(0, 6).map((e, i) => (
@@ -493,7 +493,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
           )}
         </div>
       </section>
-      <section className="glass-card overflow-hidden rounded-lg">
+      <section className="glass-card overflow-hidden rounded-sg">
         <div className="flex items-center justify-between px-5 py-3">
           <h2 className="text-md font-semibold text-ink">{t("Kho proxy")}</h2>
           <span className="text-sm text-ink-2">
@@ -501,8 +501,8 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
           </span>
         </div>
         {proxies.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 pb-3">
-            <span className="mr-auto text-sm text-ink-2">{chosen.length ? t("Đã chọn {selectedCount}", { selectedCount: formatNumber(chosen.length) }) : t("Chọn proxy để kiểm hoặc xoá hàng loạt.")}</span>
+          <div className="flex flex-wrap items-center gap-2 border-b border-sine px-5 pb-3">
+            <span className="me-auto text-sm text-ink-2">{chosen.length ? t("Đã chọn {selectedCount}", { selectedCount: formatNumber(chosen.length) }) : t("Chọn proxy để kiểm hoặc xoá hàng loạt.")}</span>
             <Button
               size="sm"
               icon={<RefreshCw className={cx("size-4", busy === "selected" && "animate-spin")} />}
@@ -536,7 +536,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
               <col className="w-[48px]" />
             </colgroup>
             <thead>
-              <tr className="border-y border-line text-left text-xs text-ink-2">
+              <tr className="border-y border-sine text-start text-xs text-ink-2">
                 <th className="px-3 py-2">
                   <input
                     type="checkbox"
@@ -547,10 +547,10 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                   />
                 </th>
                 <th className="px-2 py-2 font-medium">{t("Tên")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Địa chỉ")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Tình trạng")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Đường ra")}</th>
-                <th className="py-2 pr-2 font-medium">{t("Tài khoản")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Địa chỉ")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Tình trạng")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Đường ra")}</th>
+                <th className="py-2 pe-2 font-medium">{t("Tài khoản")}</th>
                 <th className="py-2">
                   <span className="sr-only">{t("Thao tác")}</span>
                 </th>
@@ -562,7 +562,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                 const direct = isDirectProxy(p);
                 const addr = direct ? "—" : `${p.host}:${p.port}`;
                 return (
-                  <tr key={p.id} className={cx("border-b border-line align-middle last:border-0", selected.has(p.id) && "bg-ink/4")}>
+                  <tr key={p.id} className={cx("border-b border-sine align-middle last:border-0", selected.has(p.id) && "bg-ink/4")}>
                     <td className="px-3 py-2.5">
                       <input
                         type="checkbox"
@@ -577,7 +577,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                       />
                     </td>
                     <td className="px-2 py-2.5 font-medium text-ink">{p.label}</td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2.5 pe-3">
                       <div className="truncate font-mono text-xs text-ink" title={addr}>
                         {addr}
                       </div>
@@ -585,7 +585,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         {direct ? t("Kết nối trực tiếp (không proxy)") : <>{p.scheme.toUpperCase()} · {p.hasAuth ? t("có mật khẩu") : t("không mật khẩu")}</>}
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2.5 pe-3">
                       {p.health === "testing" ? (
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-2">
                           <Spinner />{" "}{t("Đang kiểm")}
@@ -601,14 +601,14 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 font-mono text-xs text-ink-2">
+                    <td className="py-2.5 pe-3 font-mono text-xs text-ink-2">
                       <div className="truncate">
                         {p.exitIpMasked ?? "—"}
                         {p.country ? ` · ${p.country}` : ""}
                       </div>
                       <div className="text-ink-3">{formatLatency(p.latencyMs)}</div>
                     </td>
-                    <td className="py-2.5 pr-2">
+                    <td className="py-2.5 pe-2">
                       {users.length ? (
                         <span className="flex min-w-0 items-center gap-1.5 text-ink" title={users.map((u) => u.alias).join(", ")}>
                           <span className="flex shrink-0 -space-x-1.5">
@@ -624,7 +624,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         <span className="text-ink-3">{t("Trống")}</span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2.5 pe-3">
                       <Menu
                         label={t("Thao tác {label}", { label: p.label })}
                         align="end"

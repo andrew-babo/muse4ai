@@ -320,7 +320,7 @@ export const SETTINGS_VALIDATORS: Record<string, z.ZodTypeAny> = {
   lastRoute: z.string().max(300),
   closeToTrayExplained: z.boolean(),
   extendMaxSteps: z.number().int().min(1).max(60),
-  language: z.enum(["vi", "en", "zh", "ja"]),
+  language: z.enum(["vi", "en", "zh", "ja", "ar"]),
   updateCheck: z.boolean(),
 };
 

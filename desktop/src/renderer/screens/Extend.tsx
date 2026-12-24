@@ -126,7 +126,7 @@ export function ChainCard({ chain, compact }: { chain: ExtendChain; compact?: bo
   const account = useUi((s) => (chain.accountId ? s.snap?.accounts.find((a) => a.id === chain.accountId) ?? null : null));
   const thumb = chain.lastAssetId ?? chain.rootAssetId;
   return (
-    <article className={cx("glass-card flex gap-4 rounded-lg", compact ? "p-3" : "p-4")} aria-label={t("Chuỗi kéo dài {chain} — {value}", { chain: chainStepText(chain), value: t(CHAIN_LABEL[chain.status]) })}>
+    <article className={cx("glass-card flex gap-4 rounded-sg", compact ? "p-3" : "p-4")} aria-label={t("Chuỗi kéo dài {chain} — {value}", { chain: chainStepText(chain), value: t(CHAIN_LABEL[chain.status]) })}>
       <button type="button" onClick={() => openChain(chain.id)} className={cx("relative shrink-0 overflow-hidden rounded-[12px] bg-canvas-deep ring-1 ring-line", compact ? "h-16 w-24" : "h-[72px] w-32")} aria-label={t("Mở chi tiết chuỗi")}>
         <img src={thumbUrl(thumb)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
         <span className="absolute inset-0 flex items-center justify-center">
@@ -295,9 +295,9 @@ export function ExtendSheet() {
                 onChange={(e) => setDirective(e.target.value)}
                 rows={3}
                 placeholder={mode === "auto" ? isMuse ? t("Tiếp tục từ video nguồn") : t("Tự động: Vibes tự nối tiếp, không gửi mô tả") : t("Ví dụ: máy quay lùi dần, trời chuyển sang hoàng hôn")}
-                className="w-full resize-none rounded-[12px] border border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed"
+                className="w-full resize-none rounded-[12px] border border-sine-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed"
               />
-              <div className={cx("text-right font-mono text-xs", len > EXTEND_DIRECTIVE_MAX ? "text-danger-ink" : "text-ink-3")}>
+              <div className={cx("text-end font-mono text-xs", len > EXTEND_DIRECTIVE_MAX ? "text-danger-ink" : "text-ink-3")}>
                 {formatNumber(len)}/{formatNumber(EXTEND_DIRECTIVE_MAX)}
               </div>
             </div>
@@ -418,7 +418,7 @@ export function ChainDrawer() {
           <>
             <ChainActions chain={chain} size="md" />
             {chain.lastAssetId && (
-              <Button variant="primary" icon={<Film className="size-4" />} className="ml-auto" onClick={() => setState({ lightbox: { assetId: chain.lastAssetId!, ids: lineageIds.length ? lineageIds : [chain.lastAssetId!] } })}>
+              <Button variant="primary" icon={<Film className="size-4" />} className="ms-auto" onClick={() => setState({ lightbox: { assetId: chain.lastAssetId!, ids: lineageIds.length ? lineageIds : [chain.lastAssetId!] } })}>
                 {t("Mở bản mới nhất")}
               </Button>
             )}
@@ -442,7 +442,7 @@ export function ChainDrawer() {
           {chain.reason && <p className={cx("rounded-[12px] px-3 py-2 text-sm text-ink", chain.status === "waiting" || chain.status === "needs_review" ? "bg-attention-soft" : "bg-ink/5")}>{t(chain.reason)}</p>}
           <ChainDots chain={chain} steps={steps.length ? steps : undefined} />
           {data?.root && (
-            <button type="button" onClick={() => setState({ lightbox: { assetId: data.root!.id, ids: lineageIds } })} className="flex items-center gap-3 rounded-[12px] bg-ink/4 p-2 text-left hover:bg-ink/6">
+            <button type="button" onClick={() => setState({ lightbox: { assetId: data.root!.id, ids: lineageIds } })} className="flex items-center gap-3 rounded-[12px] bg-ink/4 p-2 text-start hover:bg-ink/6">
               <img src={thumbUrl(data.root.id)} alt="" className="h-12 w-20 shrink-0 rounded-[8px] object-cover" />
               <span className="min-w-0 text-sm">
                 <span className="block text-xs text-ink-2">{t("Video gốc · {durationMs}", { durationMs: formatSeconds(data.root.durationMs) })}</span>
@@ -472,12 +472,12 @@ export function ChainDrawer() {
               <ol className="flex flex-col gap-1.5">
                 {steps.map((s) => (
                   <li key={s.jobId} className="flex items-center gap-3 rounded-[12px] bg-ink/4 px-2.5 py-2">
-                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => (s.assetId ? setState({ lightbox: { assetId: s.assetId, ids: lineageIds } }) : setState({ detailJobId: s.jobId }))}>
+                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-start" onClick={() => (s.assetId ? setState({ lightbox: { assetId: s.assetId, ids: lineageIds } }) : setState({ detailJobId: s.jobId }))}>
                       {s.assetId ? <img src={thumbUrl(s.assetId)} alt="" className="h-9 w-14 shrink-0 rounded-[6px] object-cover" /> : <span className="h-9 w-14 shrink-0 rounded-[6px] bg-ink/6" aria-hidden />}
                       <span className="w-12 shrink-0 text-sm font-medium text-ink">{t("Lần {step}", { step: s.step })}</span>
                       <span className="w-16 shrink-0 font-mono text-xs text-ink-2">{formatSeconds(s.durationMs)}</span>
                       <Pill tone={JOB_TONE[s.state]}>{jobLabel(s.state)}</Pill>
-                      <span className="ml-auto font-mono text-xs text-ink-3">{s.at ? formatTime(s.at) : ""}</span>
+                      <span className="ms-auto font-mono text-xs text-ink-3">{s.at ? formatTime(s.at) : ""}</span>
                     </button>
                     {(s.state === "needs_review" || s.state === "failed") && (
                       <Button size="sm" onClick={() => setState({ detailJobId: s.jobId })}>

@@ -131,8 +131,8 @@ function Team({ employees, onCreate }: { employees: EmployeeView[]; onCreate: ()
     <>
       <div className="mt-4 flex items-center gap-3">
         <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-          <TextInput className="pl-9" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Tìm nhân viên")} aria-label={t("Tìm nhân viên")} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          <TextInput className="ps-9" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Tìm nhân viên")} aria-label={t("Tìm nhân viên")} />
         </div>
         {q.trim() && (
           <span className="text-sm text-ink-2" role="status">
@@ -175,7 +175,7 @@ const EmployeeCard = memo(function EmployeeCard({ employee: e, now }: { employee
         type="button"
         onClick={() => navigate(`/employees/${e.id}`)}
         aria-label={t("{name} — {status}", { name: e.name, status })}
-        className="glass-card flex h-full w-full flex-col gap-3 rounded-lg p-4 text-left transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent"
+        className="glass-card flex h-full w-full flex-col gap-3 rounded-sg p-4 text-start transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="flex items-start gap-3">
           <EmployeeAvatar avatar={e.avatar} size={48} />
@@ -297,8 +297,8 @@ function AllTasks({ employees, onAssign }: { employees: EmployeeView[]; onAssign
           </Select>
         </div>
         <div className="relative w-44">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-          <TextInput className="h-9 pl-9 font-mono text-sm" type="search" value={code} onChange={(e) => setCode(e.target.value)} placeholder="V-0012" aria-label={t("Tìm theo mã việc")} spellCheck={false} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          <TextInput className="h-9 ps-9 font-mono text-sm" type="search" value={code} onChange={(e) => setCode(e.target.value)} placeholder="V-0012" aria-label={t("Tìm theo mã việc")} spellCheck={false} />
         </div>
         {list.loading && <Spinner label={t("Đang tải")} />}
       </div>
@@ -317,12 +317,12 @@ function AllTasks({ employees, onAssign }: { employees: EmployeeView[]; onAssign
         </div>
       )}
       {!narrow && list.items.length > 0 && (
-        <div className="mt-3 grid grid-cols-[72px_minmax(0,1fr)_150px_150px_88px] gap-3 pl-4 text-xs font-medium text-ink-2" style={{ paddingRight: 16 + bar }} aria-hidden>
+        <div className="mt-3 grid grid-cols-[72px_minmax(0,1fr)_150px_150px_88px] gap-3 ps-4 text-xs font-medium text-ink-2" style={{ paddingRight: 16 + bar }} aria-hidden>
           <span>{t("Mã")}</span>
           <span>{tc("column", "Việc")}</span>
           <span>{t("Trạng thái")}</span>
           <span>{t("Người giao")}</span>
-          <span className="text-right">{tc("column", "Cập nhật")}</span>
+          <span className="text-end">{tc("column", "Cập nhật")}</span>
         </div>
       )}
       <div ref={ref} className="scroll-area mt-1 min-h-0 flex-1 pb-6" aria-busy={list.loading} onScroll={(e) => (memory.taskScroll = e.currentTarget.scrollTop)}>

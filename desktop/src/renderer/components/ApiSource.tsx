@@ -15,7 +15,7 @@ export function ApiSourcePill({ apiKeyId }: { apiKeyId: string | null | undefine
   const label = apiSourceLabel(keys, apiKeyId);
   if (!label) return null;
   return (
-    <span className="inline-flex max-w-[200px] shrink-0 items-center gap-1 truncate rounded-full border border-line bg-ink/5 px-2 py-0.5 text-xs font-medium text-ink-2" title={label}>
+    <span className="inline-flex max-w-[200px] shrink-0 items-center gap-1 truncate rounded-full border border-sine bg-ink/5 px-2 py-0.5 text-xs font-medium text-ink-2" title={label}>
       <Bot className="size-3 shrink-0" aria-hidden />
       <span className="truncate">{label}</span>
     </span>

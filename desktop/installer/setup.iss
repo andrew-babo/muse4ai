@@ -1,5 +1,5 @@
 ﻿; EXE front-end for the existing R22 installer, not a second installation engine.
-; Four languages (R124, Build 5.2): English first (default), Vietnamese, Simplified Chinese and Japanese; the language
+; Five languages (R124, Build 5.2): English first (default), Vietnamese, Simplified Chinese, Japanese and Arabic; the language
 ; names equal the app's locale ids, because the picked language is passed
 ; to install.ps1 (-Lang), which also makes it the app's first language when the app has none saved yet.
 #ifndef AppVersion
@@ -45,29 +45,35 @@ Name: "vi"; MessagesFile: "Vietnamese.isl"; InfoBeforeFile: "setup-notice.txt"
 ; Default.isl first: a message a translation lacks falls back to English instead of failing the build.
 Name: "zh"; MessagesFile: "compiler:Default.isl,ChineseSimplified.isl"; InfoBeforeFile: "setup-notice-zh.txt"
 Name: "ja"; MessagesFile: "compiler:Default.isl,compiler:Languages\Japanese.isl"; InfoBeforeFile: "setup-notice-ja.txt"
+Name: "ar"; MessagesFile: "compiler:Default.isl,compiler:Languages\Arabic.isl"; InfoBeforeFile: "setup-notice-ar.txt"
 
 [CustomMessages]
 en.Working=Setting up Muse4AI… your library and settings stay safe.
 vi.Working=Đang chuẩn bị Muse4AI… thư viện và cài đặt của bạn được giữ nguyên.
 zh.Working=正在准备 Muse4AI… 你的素材库和设置都会保留。
 ja.Working=Muse4AIを準備しています… ライブラリと設定はそのまま残ります。
+ar.Working=جارٍ تجهيز Muse4AI… مكتبتك وإعداداتك في أمان.
 en.LaunchApp=Open Muse4AI
 vi.LaunchApp=Mở Muse4AI
 zh.LaunchApp=打开 Muse4AI
 ja.LaunchApp=Muse4AIを開く
+ar.LaunchApp=فتح Muse4AI
 en.NoPowerShell=Could not start PowerShell to install Muse4AI.
 vi.NoPowerShell=Không mở được PowerShell để cài Muse4AI.
 zh.NoPowerShell=无法启动 PowerShell 来安装 Muse4AI。
 ja.NoPowerShell=Muse4AIをインストールするためのPowerShellを起動できませんでした。
+ar.NoPowerShell=تعذّر تشغيل PowerShell لتثبيت Muse4AI.
 en.InstallFailed=Installation did not complete. Quit Muse4AI and try again; if it still fails, use the ZIP package to see the details. Your data and library are kept.
 vi.InstallFailed=Cài đặt không thành công. Hãy thoát Muse4AI và thử lại; nếu vẫn lỗi, dùng gói ZIP để xem chi tiết. Dữ liệu và thư viện được giữ nguyên.
 zh.InstallFailed=安装未完成。请退出 Muse4AI 后重试；如果仍然失败，请使用 ZIP 包查看详细信息。你的数据和素材库都已保留。
 ja.InstallFailed=インストールを完了できませんでした。Muse4AIを終了してからもう一度お試しください。それでも失敗する場合は、ZIPパッケージで詳細を確認してください。データとライブラリはそのまま残っています。
+ar.InstallFailed=لم يكتمل التثبيت. أنهِ Muse4AI وحاول مرة أخرى؛ وإذا استمر الفشل، فاستخدم حزمة ZIP لعرض التفاصيل. بياناتك ومكتبتك محفوظة.
 
 en.DataKept=Your data and library are kept.
 vi.DataKept=Dữ liệu và thư viện của bạn được giữ nguyên.
 zh.DataKept=你的数据和素材库都已保留。
 ja.DataKept=データとライブラリはそのまま残っています。
+ar.DataKept=بياناتك ومكتبتك محفوظة.
 
 [Files]
 Source: "{#StageDir}\*"; Flags: dontcopy

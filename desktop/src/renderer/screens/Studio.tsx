@@ -102,7 +102,7 @@ export function Studio() {
   if (empty) {
     return (
       <div className="relative flex h-full flex-col items-center justify-center px-8 pb-10" {...dropProps}>
-        <HelpButton className="absolute right-6 top-4 text-ink-2 hover:text-ink" />
+        <HelpButton className="absolute end-6 top-4 text-ink-2 hover:text-ink" />
         <div className="flex w-full max-w-[760px] flex-col items-center">
           <h1 className="text-center text-2xl font-semibold tracking-tight text-ink">{t("Hôm nay anh muốn tạo gì?")}</h1>
           <p className="mt-3 text-center text-md text-ink-2">
@@ -122,7 +122,7 @@ export function Studio() {
                   setDraft({ prompt: t(s.prompt), kind: s.kind, mode: "text", references: [] });
                   focusComposer();
                 }}
-                className="glass-card group flex flex-col gap-2 rounded-md p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
+                className="glass-card group flex flex-col gap-2 rounded-md p-4 text-start transition-transform duration-150 hover:-translate-y-0.5"
               >
                 <s.icon className="size-5 text-ink-2 group-hover:text-accent-ink" aria-hidden />
                 <span className="text-base font-medium text-ink">{t(s.title)}</span>
@@ -139,7 +139,7 @@ export function Studio() {
   let lastDay = "";
   return (
     <div className="relative flex h-full flex-col" {...dropProps}>
-      <HelpButton className="absolute right-6 top-4 z-10 text-ink-2 hover:text-ink" />
+      <HelpButton className="absolute end-6 top-4 z-10 text-ink-2 hover:text-ink" />
       <div ref={scroller} onScroll={onScroll} className="scroll-area min-h-0 flex-1 px-8 pt-6" aria-label={t("Dòng thời gian")} role="feed" aria-busy={list.loading}>
         <div className="mx-auto flex max-w-[1100px] flex-col gap-4 pb-6">
           {list.hasMore && (
@@ -186,7 +186,7 @@ export function Studio() {
             const el = scroller.current;
             if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
           }}
-          className="glass-strong absolute bottom-[150px] left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-ink"
+          className="glass-strong absolute bottom-[150px] start-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-ink"
         >
           <ArrowDown className="size-4" />{" "}{t("Lượt mới nhất")}
         </button>
@@ -204,7 +204,7 @@ export function Studio() {
 function DropHint() {
   const chat = useDraft().kind === "chat";
   return (
-    <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-lg border-2 border-dashed border-accent bg-accent-soft">
+    <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-sg border-2 border-dashed border-accent bg-accent-soft">
       <div className="glass-strong rounded-md px-5 py-3 text-base font-medium text-ink">{chat ? t("Thả tệp để đính kèm vào câu hỏi") : t("Thả ảnh để dùng làm tham chiếu")}</div>
     </div>
   );

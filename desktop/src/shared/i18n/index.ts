@@ -1,6 +1,6 @@
-import { CATALOG, CATALOG_JA, CATALOG_ZH } from "./catalog";
+import { CATALOG, CATALOG_AR, CATALOG_JA, CATALOG_ZH } from "./catalog";
 
-// Build 2.0 R120–R122, Build 5.2 — four UI languages (Vietnamese, English, Simplified Chinese, Japanese). Vietnamese is the source language: every UI text is written in Vietnamese
+// Build 2.0 R120–R122, Build 5.2 — five UI languages (Vietnamese, English, Simplified Chinese, Japanese, Arabic). Vietnamese is the source language: every UI text is written in Vietnamese
 // in the code and is its own key; `catalog/*` maps it to English. One function serves both kinds of text:
 //   t("Đã chọn {n}", { n })   a static message with named {placeholders} (renderer, dialogs, tray)
 //   t(job.errorMessage)       Vietnamese text the main process stored or sent earlier (already filled in): exact
@@ -8,17 +8,20 @@ import { CATALOG, CATALOG_JA, CATALOG_ZH } from "./catalog";
 //                             (text from Muse or the user is never in the catalog and passes through unchanged).
 // Pure TypeScript, no Electron/DOM imports, so main, renderer and tests share it.
 
-export type Locale = "vi" | "en" | "zh" | "ja";
+export type Locale = "vi" | "en" | "zh" | "ja" | "ar";
 /** `short` is the label where space is tight (sidebar); `tag` is the BCP 47 tag for `lang` attributes. */
 export const LOCALES: readonly { id: Locale; label: string; short: string; tag: string }[] = [
   { id: "en", label: "English", short: "EN", tag: "en" },
   { id: "vi", label: "Tiếng Việt", short: "VI", tag: "vi" },
   { id: "zh", label: "简体中文", short: "中文", tag: "zh-Hans" },
   { id: "ja", label: "日本語", short: "日本語", tag: "ja" },
+  { id: "ar", label: "العربية", short: "عربي", tag: "ar" },
 ];
 const LOCALE_IDS: ReadonlySet<unknown> = new Set(LOCALES.map((l) => l.id));
 /** BCP 47 tag of a UI language, for `lang` attributes (it also selects the right CJK glyphs). */
 export const localeTag = (l: Locale): string => LOCALES.find((x) => x.id === l)?.tag ?? l;
+/** Text direction of a UI language: Arabic reads right to left, the rest left to right. */
+export const localeDir = (l: Locale): "rtl" | "ltr" => (l === "ar" ? "rtl" : "ltr");
 export const DEFAULT_LOCALE: Locale = "en";
 /** Catalog keys `"<Vietnamese>@@<context>"` give one Vietnamese word a second English form (e.g. “Tài khoản” is
  * “Account” in a column but “Accounts” in navigation); see tc(). */
@@ -26,7 +29,7 @@ export const CTX = "@@";
 
 /** Catalog for a non-source locale (vi is the source text itself). */
 export function catalogFor(locale: Locale): Catalog {
-  return locale === "zh" ? CATALOG_ZH : locale === "ja" ? CATALOG_JA : CATALOG;
+  return locale === "zh" ? CATALOG_ZH : locale === "ja" ? CATALOG_JA : locale === "ar" ? CATALOG_AR : CATALOG;
 }
 
 export type Params = Record<string, string | number | null | undefined>;
@@ -70,6 +73,7 @@ export function onLocaleChange(cb: (l: Locale) => void): () => void {
 export function acceptLanguageFor(locale: Locale): string {
   if (locale === "zh") return "zh-CN,zh;q=0.9,en;q=0.8";
   if (locale === "ja") return "ja-JP,ja;q=0.9,en;q=0.8";
+  if (locale === "ar") return "ar-SA,ar;q=0.9,en;q=0.8";
   if (locale === "vi") return "vi-VN,vi;q=0.9,en;q=0.8";
   return "en-US,en;q=0.9";
 }
@@ -178,7 +182,7 @@ function buildPatterns(): void {
   }
 }
 
-const cache: Record<string, Map<string, string>> = { en: new Map(), zh: new Map(), ja: new Map() };
+const cache: Record<string, Map<string, string>> = { en: new Map(), zh: new Map(), ja: new Map(), ar: new Map() };
 const CACHE_MAX = 5000;
 
 function reverse(text: string, depth: number, catalog: Catalog): string | null {

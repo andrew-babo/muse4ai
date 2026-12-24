@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, CATALOG_JA, CATALOG_JA_PARTS, CATALOG_PARTS, CATALOG_ZH, CATALOG_ZH_PARTS } from "../src/shared/i18n/catalog";
+import { CATALOG, CATALOG_AR, CATALOG_AR_PARTS, CATALOG_JA, CATALOG_JA_PARTS, CATALOG_PARTS, CATALOG_ZH, CATALOG_ZH_PARTS } from "../src/shared/i18n/catalog";
 import { findCallKeys, findTexts } from "./i18nKeys";
 
 // Build 2.0 AC-I18N-03 — every Vietnamese UI text in the source has English, renderer text goes through t(), and the
@@ -66,10 +66,11 @@ describe("AC-I18N-03 translation coverage", () => {
       }
     expect(conflicts).toEqual([]);
   });
-  // Build 5.2 — Simplified Chinese and Japanese: complete, same placeholders, no English plural syntax left.
+  // Build 5.2 — Simplified Chinese and Japanese, plus Arabic: complete, same placeholders, no English plural syntax left.
   for (const [name, catalog, parts] of [
     ["Chinese", CATALOG_ZH, CATALOG_ZH_PARTS],
     ["Japanese", CATALOG_JA, CATALOG_JA_PARTS],
+    ["Arabic", CATALOG_AR, CATALOG_AR_PARTS],
   ] as const) {
     it(`every English key has a ${name} entry with the same placeholders, and its parts do not disagree`, () => {
       const missing = Object.keys(CATALOG).filter((k) => catalog[k] === undefined);
@@ -95,6 +96,18 @@ describe("AC-I18N-03 translation coverage", () => {
       expect(conflicts).toEqual([]);
     });
   }
+  it("Arabic text is Arabic script, with no Vietnamese or CJK leftovers", () => {
+    const bad = Object.entries(CATALOG_AR)
+      .filter(([, v]) => typeof v === "string" && (/[\u3040-\u30ff\u4e00-\u9fff]/.test(v) || /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(v)))
+      .map(([k]) => k);
+    expect(bad).toEqual([]);
+    // Every entry with letters carries Arabic, except names/identifiers that stay as they are.
+    const exampleDomains = new Set(["muse.tenmiencuaanh.com", "api.tenmiencuaanh.com"]); // example hostnames, not words
+    const noArabic = Object.entries(CATALOG_AR)
+      .filter(([k, v]) => !exampleDomains.has(k) && typeof v === "string" && /\p{L}/u.test(v.replace(/\{\w+\}/g, "")) && !/[\u0600-\u06ff]/.test(v))
+      .map(([k, v]) => `${JSON.stringify(k)} → ${JSON.stringify(v)}`);
+    expect(noArabic).toEqual([]);
+  });
   it("Japanese text has no Simplified-Chinese-only characters and Chinese text has no kana", () => {
     const simplified = /[账员们这为务设请录队库额图专业优传储则办动单发变启说时间对开关见长门问题页项验应该让还没过进运选择创删]/;
     const ja = Object.entries(CATALOG_JA).filter(([, v]) => typeof v === "string" && simplified.test(v)).map(([k]) => k);

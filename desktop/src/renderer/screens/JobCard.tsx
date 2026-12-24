@@ -80,10 +80,10 @@ function Media({ job, assets }: { job: JobItem; assets?: Asset[] }) {
             <>
               <span className="absolute inset-0 flex items-center justify-center">
                 <span className="flex size-12 items-center justify-center rounded-full bg-ink/70 text-on-ink backdrop-blur-sm">
-                  <Play className="ml-0.5 size-5" fill="currentColor" />
+                  <Play className="ms-0.5 size-5" fill="currentColor" />
                 </span>
               </span>
-              {a.durationMs ? <span className="absolute bottom-2 right-2 rounded-md bg-ink/70 px-1.5 py-0.5 font-mono text-xs text-on-ink">{formatElapsed(a.durationMs).replace(" s", "s")}</span> : null}
+              {a.durationMs ? <span className="absolute bottom-2 end-2 rounded-md bg-ink/70 px-1.5 py-0.5 font-mono text-xs text-on-ink">{formatElapsed(a.durationMs).replace(" s", "s")}</span> : null}
             </>
           )}
         </button>
@@ -159,17 +159,17 @@ export const JobCard = memo(function JobCard({ job, account }: { job: JobItem; a
     { label: t("Chi tiết"), icon: <Info className="size-4" />, onSelect: () => setState({ detailJobId: job.id }) },
   ];
   return (
-    <article className="glass-card rounded-lg p-4" aria-label={t("Lượt: {value}", { value: job.prompt.slice(0, 60) })}>
+    <article className="glass-card rounded-sg p-4" aria-label={t("Lượt: {value}", { value: job.prompt.slice(0, 60) })}>
       <header className="flex items-start gap-3">
         <Avatar account={account} size={40} />
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={() => setExpanded((e) => !e)} className={cx("block w-full text-left text-base font-medium text-ink", !expanded && "line-clamp-2")} data-selectable title={expanded ? t("Thu gọn") : t("Xem đầy đủ")}>
+          <button type="button" onClick={() => setExpanded((e) => !e)} className={cx("block w-full text-start text-base font-medium text-ink", !expanded && "line-clamp-2")} data-selectable title={expanded ? t("Thu gọn") : t("Xem đầy đủ")}>
             {job.prompt}
           </button>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
             <span className="inline-flex items-center gap-1">
               {job.kind === "image" ? <ImageIcon className="size-3.5" aria-hidden /> : chat ? <MessageSquare className="size-3.5" aria-hidden /> : <Film className="size-3.5" aria-hidden />}
-              {job.kind === "image" ? t("Ảnh") : chat ? t("Hỏi đáp") : "Video"}
+              {job.kind === "image" ? t("Ảnh") : chat ? t("Hỏi đáp") : t("Video")}
             </span>
             <SitePill site={job.site} />
             {chat ? (
@@ -199,7 +199,7 @@ export const JobCard = memo(function JobCard({ job, account }: { job: JobItem; a
         </div>
         <Menu label={t("Thao tác lượt")} align="end" items={items} trigger={(p) => <IconButton label={t("Thao tác cho lượt “{prompt}”", { prompt: shortPrompt(job.prompt) })} size="sm" {...p}><MoreHorizontal className="size-4" /></IconButton>} />
       </header>
-      <div className="mt-3 pl-[52px]">
+      <div className="mt-3 ps-[52px]">
         {inProgress && <Progress job={job} />}
         {job.state === "completed" && !chat && <Media job={job} />}
         {job.state === "completed" && chat && (

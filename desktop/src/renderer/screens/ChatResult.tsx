@@ -150,12 +150,12 @@ export function AnswerBody({ text, clamp, links = true, className }: { text: str
       : x.t === "code" ? <code key={i} className="rounded bg-ink/6 px-1 py-0.5 font-mono text-[0.9em]">{x.v}</code>
       : x.t === "link" ? (
           links && !bare ? (
-            <button key={i} type="button" className="break-words text-left font-medium text-accent-ink underline underline-offset-2 hover:no-underline" onClick={() => setLink(x.url)} title={t("Mở {url} (hỏi trước)", { url: x.url })}>{inl(x.c, true)}</button>
+            <button key={i} type="button" className="break-words text-start font-medium text-accent-ink underline underline-offset-2 hover:no-underline" onClick={() => setLink(x.url)} title={t("Mở {url} (hỏi trước)", { url: x.url })}>{inl(x.c, true)}</button>
           ) : <span key={i}>{inl(x.c, true)}</span>
         )
       : splitLinks(x.v).map((l, j) =>
           l.kind === "link" && links && !bare ? (
-            <button key={`${i}-${j}`} type="button" className="break-all text-left font-medium text-accent-ink underline underline-offset-2 hover:no-underline" onClick={() => setLink(l.url)} title={t("Mở {url} (hỏi trước)", { url: l.url })}>{l.text}</button>
+            <button key={`${i}-${j}`} type="button" className="break-all text-start font-medium text-accent-ink underline underline-offset-2 hover:no-underline" onClick={() => setLink(l.url)} title={t("Mở {url} (hỏi trước)", { url: l.url })}>{l.text}</button>
           ) : <span key={`${i}-${j}`} className="whitespace-pre-wrap">{l.text}</span>,
         ),
     );
@@ -166,14 +166,14 @@ export function AnswerBody({ text, clamp, links = true, className }: { text: str
         const solo = b.c.length === 1 && b.c[0].t === "strong";
         return solo ? <h3 key={k} className="mt-3 text-[1.05rem] font-semibold text-ink first:mt-0">{inl(b.c)}</h3> : <p key={k} className="break-words">{inl(b.c)}</p>;
       }
-      case "ul": return <ul key={k} className="ml-5 list-disc space-y-1.5 marker:text-ink-2">{b.items.map((it, i) => <li key={i} className="pl-1">{inl(it)}</li>)}</ul>;
-      case "ol": return <ol key={k} start={b.start} className="ml-5 list-decimal space-y-1.5 marker:text-ink-2">{b.items.map((it, i) => <li key={i} className="pl-1">{inl(it)}</li>)}</ol>;
-      case "quote": return <blockquote key={k} className="border-l-2 border-line pl-3 text-ink-2">{inl(b.c)}</blockquote>;
-      case "hr": return <hr key={k} className="my-1 border-line" />;
+      case "ul": return <ul key={k} className="ms-5 list-disc space-y-1.5 marker:text-ink-2">{b.items.map((it, i) => <li key={i} className="ps-1">{inl(it)}</li>)}</ul>;
+      case "ol": return <ol key={k} start={b.start} className="ms-5 list-decimal space-y-1.5 marker:text-ink-2">{b.items.map((it, i) => <li key={i} className="ps-1">{inl(it)}</li>)}</ol>;
+      case "quote": return <blockquote key={k} className="border-s-2 border-sine ps-3 text-ink-2">{inl(b.c)}</blockquote>;
+      case "hr": return <hr key={k} className="my-1 border-sine" />;
       case "table": return (
         <div key={k} className="overflow-x-auto rounded-[10px] ring-1 ring-line">
-          <table className="w-full text-sm"><thead className="bg-ink/4"><tr>{b.head.map((c, i) => <th key={i} className="px-3 py-2 text-left font-semibold">{inl(c)}</th>)}</tr></thead>
-          <tbody>{b.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-3 py-2 align-top">{inl(c)}</td>)}</tr>)}</tbody></table>
+          <table className="w-full text-sm"><thead className="bg-ink/4"><tr>{b.head.map((c, i) => <th key={i} className="px-3 py-2 text-start font-semibold">{inl(c)}</th>)}</tr></thead>
+          <tbody>{b.rows.map((r, i) => <tr key={i} className="border-t border-sine">{r.map((c, j) => <td key={j} className="px-3 py-2 align-top">{inl(c)}</td>)}</tr>)}</tbody></table>
         </div>);
       case "widget": return <p key={k} className="inline-flex w-fit items-center gap-2 rounded-full bg-ink/4 px-3 py-1 text-sm text-ink-2 ring-1 ring-line">{t("Muse kèm một bảng tương tác — chỉ xem được trên trang Muse")}</p>;
     }

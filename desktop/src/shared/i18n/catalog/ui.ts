@@ -5,6 +5,8 @@ import type { Catalog } from "../index";
 
 export default {
   // Loanwords identical in Vietnamese/English; entries exist so zh can translate them.
+  "Free plan": "Free plan",
+  "API & agent": "API & agent",
   "Studio": "Studio",
   "Proxy": "Proxy",
   "Prompt": "Prompt",

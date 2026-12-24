@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatBytes, formatDate, formatDateTime, formatNumber, formatUntil } from "../src/shared/format";
-import { acceptLanguageFor, DEFAULT_LOCALE, getLocale, localeFromAcceptLanguage, missingKeys, resolveStartLocale, setLocale, t, tc, tl } from "../src/shared/i18n";
+import { acceptLanguageFor, DEFAULT_LOCALE, getLocale, localeDir, localeFromAcceptLanguage, missingKeys, resolveStartLocale, setLocale, t, tc, tl } from "../src/shared/i18n";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -30,6 +30,14 @@ describe("AC-I18N-07 number/date/size formatting follows the UI language", () =>
     expect(formatDate(nov2)).toBe("02/11/2026");
     expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
     expect(formatDateTime(nov2)).toBe("15:40 · 02/11/2026");
+  });
+  it("Arabic: 1,234,567 · 2 نوفمبر 2026 · 1.5 MB, right to left", () => {
+    setLocale("ar");
+    expect(formatNumber(1234567)).toBe("1,234,567");
+    expect(formatDate(nov2)).toBe("2 نوفمبر 2026");
+    expect(formatDateTime(nov2)).toBe("15:40 · 2 نوفمبر 2026");
+    expect(localeDir("ar")).toBe("rtl");
+    expect(localeDir("en")).toBe("ltr");
   });
   it("English: 1,234,567 · Nov 2, 2026 · 1.5 MB, 24-hour clock kept", () => {
     setLocale("en");
@@ -130,6 +138,8 @@ describe("AC-I18N-06 API language from Accept-Language", () => {
     expect(localeFromAcceptLanguage(acceptLanguageFor("zh"))).toBe("zh");
     expect(acceptLanguageFor("ja")).toBe("ja-JP,ja;q=0.9,en;q=0.8");
     expect(localeFromAcceptLanguage("ja-JP,ja;q=0.9")).toBe("ja");
+    expect(acceptLanguageFor("ar")).toBe("ar-SA,ar;q=0.9,en;q=0.8");
+    expect(localeFromAcceptLanguage("ar-SA,ar;q=0.9")).toBe("ar");
   });
   it("Build 5.2: the app speaks Chinese and Japanese, and a language the installer saved is honoured", () => {
     expect(tl("zh", "Sẵn sàng")).toBe("就绪");
@@ -139,6 +149,8 @@ describe("AC-I18N-06 API language from Accept-Language", () => {
     expect(resolveStartLocale(undefined, "zh")).toEqual({ locale: "zh", persist: true });
     expect(resolveStartLocale("vi", "ja")).toEqual({ locale: "vi", persist: false });
     expect(resolveStartLocale(undefined, "fr")).toEqual({ locale: DEFAULT_LOCALE, persist: false });
+    expect(tl("ar", "Sẵn sàng")).toMatch(/[\u0600-\u06ff]/);
+    expect(resolveStartLocale(undefined, "ar")).toEqual({ locale: "ar", persist: true });
   });
   it("tl() translates for an explicit language without touching the app language", () => {
     expect(tl("en", "Khoá API sai hoặc đã bị thu hồi")).toBe("Invalid or revoked API key");

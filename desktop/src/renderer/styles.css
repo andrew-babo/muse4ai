@@ -231,3 +231,21 @@ html:lang(zh-Hans) {
 html:lang(ja) {
   --font-cjk: "Yu Gothic UI", "Meiryo UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP";
 }
+
+/* Arabic: system fonts (no bundled font), right-to-left layout; code and technical text stay left to right. */
+html:lang(ar) {
+  --font-sans: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+}
+html[dir="rtl"] code,
+html[dir="rtl"] pre,
+html[dir="rtl"] kbd {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+/* Directional icons point the other way in right-to-left layout. */
+html[dir="rtl"] .lucide-arrow-left,
+html[dir="rtl"] .lucide-arrow-right,
+html[dir="rtl"] .lucide-chevron-left,
+html[dir="rtl"] .lucide-chevron-right {
+  transform: scaleX(-1);
+}

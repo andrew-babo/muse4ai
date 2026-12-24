@@ -3,6 +3,8 @@ import type { Catalog } from "../../index";
 // Japanese for the Vietnamese UI texts. Written by scripts/i18n/build.py — do not edit by hand.
 
 export default {
+  "Free plan": "無料プラン",
+  "API & agent": "APIとエージェント",
   "Studio": "Studio",
   "Proxy": "プロキシ",
   "Prompt": "プロンプト",

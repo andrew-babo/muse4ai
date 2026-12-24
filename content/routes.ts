@@ -16,6 +16,7 @@ function seoTitle(title: L): L {
     // Resolve at read time: routeByPath is shared/cached, while zh/ja dictionaries load on demand.
     get zh() { const text = pick(title, "zh"); return text.length + SUFFIX.length <= 60 ? text + SUFFIX : text; },
     get ja() { const text = pick(title, "ja"); return text.length + SUFFIX.length <= 60 ? text + SUFFIX : text; },
+    get ar() { const text = pick(title, "ar"); return text.length + SUFFIX.length <= 60 ? text + SUFFIX : text; },
   };
 }
 

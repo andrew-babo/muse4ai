@@ -44,7 +44,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const more = accounts.length - shown.length;
   const active = (route: string) => r.path === route || r.path.startsWith(route.replace("/general", "") + "/") || (route === "/settings/general" && r.path.startsWith("/settings"));
   return (
-    <nav aria-label={t("Điều hướng chính")} className={cx("glass relative z-20 m-3 mr-0 flex shrink-0 flex-col rounded-lg pt-3 transition-[width] duration-200", collapsed ? "w-[72px] items-center" : "w-[264px]")}>
+    <nav aria-label={t("Điều hướng chính")} className={cx("glass relative z-20 m-3 me-0 flex shrink-0 flex-col rounded-sg pt-3 transition-[width] duration-200", collapsed ? "w-[72px] items-center" : "w-[264px]")}>
       <div className={cx("drag flex h-12 items-center gap-2.5", collapsed ? "justify-center" : "px-5")}>
         <img src={logo} alt="" width={30} height={30} className="size-[30px] rounded-[9px]" />
         {!collapsed && <span className="text-md font-semibold tracking-tight text-ink">Muse4AI</span>}
@@ -71,15 +71,15 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
                 )}
               >
                 <Icon className="size-[19px] shrink-0" aria-hidden />
-                {!collapsed && <span className="flex-1 text-left">{tc("nav", n.label)}</span>}
+                {!collapsed && <span className="flex-1 text-start">{tc("nav", n.label)}</span>}
                 {badge > 0 && !collapsed && (
                   <span className="min-w-6 rounded-full bg-ink/8 px-2 py-0.5 text-center text-xs font-semibold text-ink" aria-label={t("{badge} lượt chưa xong", { badge })}>
                     {badge > 999 ? "999+" : formatNumber(badge)}
                   </span>
                 )}
-                {dot && <span className={cx("rounded-full bg-attention", collapsed ? "absolute right-1.5 top-1.5 size-2" : "size-2")} aria-label={t("Có lượt cần anh xem")} />}
-                {n.route === "/employees" && staffDot && <span className={cx("rounded-full bg-attention", collapsed ? "absolute right-1.5 top-1.5 size-2" : "size-2")} aria-label={t("Có nhân viên đang chờ tài khoản")} />}
-                {n.route.startsWith("/settings") && updateDot && <span className={cx("rounded-full bg-accent", collapsed ? "absolute right-1.5 top-1.5 size-2" : "size-2")} aria-label={t("Có bản mới")} />}
+                {dot && <span className={cx("rounded-full bg-attention", collapsed ? "absolute end-1.5 top-1.5 size-2" : "size-2")} aria-label={t("Có lượt cần anh xem")} />}
+                {n.route === "/employees" && staffDot && <span className={cx("rounded-full bg-attention", collapsed ? "absolute end-1.5 top-1.5 size-2" : "size-2")} aria-label={t("Có nhân viên đang chờ tài khoản")} />}
+                {n.route.startsWith("/settings") && updateDot && <span className={cx("rounded-full bg-accent", collapsed ? "absolute end-1.5 top-1.5 size-2" : "size-2")} aria-label={t("Có bản mới")} />}
               </button>
             </li>
           );
@@ -89,7 +89,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
       <div className={cx("scroll-area mt-4 min-h-0 flex-1 overflow-x-hidden", collapsed ? "px-2" : "px-3")}>
         {!collapsed && <div className="mb-2 px-2 text-sm font-medium text-ink-2">{tc("nav", "Tài khoản")}</div>}
         {accounts.length === 0 && !collapsed && (
-          <button type="button" onClick={() => navigate("/accounts")} className="w-full rounded-[14px] px-2 py-2 text-left text-sm text-ink-2 hover:bg-surface/60">
+          <button type="button" onClick={() => navigate("/accounts")} className="w-full rounded-[14px] px-2 py-2 text-start text-sm text-ink-2 hover:bg-surface/60">
             {t("Chưa có tài khoản — bấm để thêm")}
           </button>
         )}
@@ -101,7 +101,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
                 <button
                   type="button"
                   onClick={() => navigate(`/accounts?focus=${a.id}`)}
-                  className={cx("flex w-full items-center gap-3 rounded-[14px] py-1.5 text-left hover:bg-surface/60", collapsed ? "justify-center px-0" : "px-2")}
+                  className={cx("flex w-full items-center gap-3 rounded-[14px] py-1.5 text-start hover:bg-surface/60", collapsed ? "justify-center px-0" : "px-2")}
                   aria-label={`${a.alias} — ${st.label}`}
                 >
                   <span className="relative shrink-0">
@@ -115,7 +115,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
                   )}
                 </button>
                 {hover === a.id && (a.stateNote || collapsed) && (
-                  <div role="tooltip" className="glass-strong pointer-events-none absolute left-full top-1 z-50 ml-2 w-56 rounded-md px-3 py-2 text-sm text-ink">
+                  <div role="tooltip" className="glass-strong pointer-events-none absolute start-full top-1 z-50 ms-2 w-56 rounded-md px-3 py-2 text-sm text-ink">
                     <div className="font-medium">{a.alias}</div>
                     <div className="text-ink-2">{st.label}</div>
                     {a.stateNote && <div className="mt-1 text-ink-2">{t(a.stateNote)}</div>}
@@ -126,7 +126,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           })}
         </ul>
         {more > 0 && (
-          <button type="button" onClick={() => navigate("/accounts")} className={cx("mt-1 rounded-[14px] py-1.5 text-sm font-medium text-ink-2 hover:bg-surface/60", collapsed ? "w-11" : "w-full px-2 text-left")}>
+          <button type="button" onClick={() => navigate("/accounts")} className={cx("mt-1 rounded-[14px] py-1.5 text-sm font-medium text-ink-2 hover:bg-surface/60", collapsed ? "w-11" : "w-full px-2 text-start")}>
             +{more}
           </button>
         )}
@@ -222,7 +222,7 @@ export function SystemBanners() {
 
 function Banner({ tone, icon, title, body, children }: { tone: "danger" | "attention" | "info"; icon: React.ReactNode; title: string; body?: string; children?: React.ReactNode }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("glass-card flex items-center gap-3 rounded-md px-4 py-2.5", tone === "danger" ? "border-l-4 border-l-danger" : tone === "attention" ? "border-l-4 border-l-attention" : "border-l-4 border-l-accent")}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("glass-card flex items-center gap-3 rounded-md px-4 py-2.5", tone === "danger" ? "border-s-4 border-s-danger" : tone === "attention" ? "border-s-4 border-s-attention" : "border-s-4 border-s-accent")}>
       <span className={cx("shrink-0", tone === "danger" ? "text-danger-ink" : tone === "attention" ? "text-attention-ink" : "text-accent-ink")}>{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="text-base font-medium text-ink">{title}</div>
@@ -245,7 +245,7 @@ export function Toasts() {
       </div>
       {/* Never over an overlay's buttons: beneath a modal's scrim; top-left (empty canvas / page header) beside a right panel. */}
       {/* Bottom-right sits above the Studio composer (its height is published as --composer-clear) so the send button stays reachable. */}
-      <div data-toasts className={cx("pointer-events-none fixed flex w-[360px] flex-col gap-2", overlays.modal ? "z-40" : "z-[70]", overlays.side && !overlays.modal ? "left-5 top-5" : "right-5 bottom-[calc(var(--composer-clear,0px)+20px)]")}>
+      <div data-toasts className={cx("pointer-events-none fixed flex w-[360px] flex-col gap-2", overlays.modal ? "z-40" : "z-[70]", overlays.side && !overlays.modal ? "start-5 top-5" : "end-5 bottom-[calc(var(--composer-clear,0px)+20px)]")}>
         {toasts.map((item) => (
           <div key={item.id} role={item.tone === "danger" ? "alert" : "status"} className="glass-strong pointer-events-auto flex items-start gap-3 rounded-md px-4 py-3">
             <span className={cx("mt-0.5 shrink-0", item.tone === "ok" ? "text-ok-ink" : item.tone === "danger" ? "text-danger-ink" : item.tone === "attention" ? "text-attention-ink" : "text-accent-ink")}>
@@ -268,7 +268,7 @@ export function Toasts() {
                 </button>
               )}
             </div>
-            <IconButton label={t("Đóng thông báo")} size="sm" className="-mr-2 -mt-1" onClick={() => dismissToast(item.id)}>
+            <IconButton label={t("Đóng thông báo")} size="sm" className="-me-2 -mt-1" onClick={() => dismissToast(item.id)}>
               <X className="size-3.5" />
             </IconButton>
           </div>

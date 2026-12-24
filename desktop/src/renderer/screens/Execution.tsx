@@ -148,7 +148,7 @@ export function ExecutionDialog({ account: a, onClose }: { account: Account; onC
               tabIndex={mode === m.value ? 0 : -1}
               data-autofocus={mode === m.value ? true : undefined}
               onClick={() => setMode(m.value)}
-              className={cx("flex items-start gap-3 rounded-md border px-4 py-3 text-left transition-colors", mode === m.value ? "border-ink bg-surface shadow-sm" : "border-line hover:bg-surface/60")}
+              className={cx("flex items-start gap-3 rounded-md border px-4 py-3 text-start transition-colors", mode === m.value ? "border-ink bg-surface shadow-sm" : "border-sine hover:bg-surface/60")}
             >
               <m.icon className={cx("mt-0.5 size-5 shrink-0", mode === m.value ? "text-ink" : "text-ink-2")} aria-hidden />
               <span className="min-w-0 flex-1">
@@ -158,7 +158,7 @@ export function ExecutionDialog({ account: a, onClose }: { account: Account; onC
                 </span>
                 <span className="mt-0.5 block text-sm text-ink-2">{t(EXEC_MODE_HINT[m.value])}</span>
               </span>
-              <span className={cx("mt-1 size-4 shrink-0 rounded-full border-2", mode === m.value ? "border-ink bg-ink shadow-[inset_0_0_0_3px_var(--color-surface)]" : "border-line-strong")} aria-hidden />
+              <span className={cx("mt-1 size-4 shrink-0 rounded-full border-2", mode === m.value ? "border-ink bg-ink shadow-[inset_0_0_0_3px_var(--color-surface)]" : "border-sine-strong")} aria-hidden />
             </button>
           ))}
         </div>
@@ -203,7 +203,7 @@ export function RunSettings() {
   const incompatible = bridge?.compat === "incompatible";
   return (
     <>
-      <section className="glass-card mb-4 rounded-lg p-5">
+      <section className="glass-card mb-4 rounded-sg p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-md font-semibold text-ink">{t("Kênh trực tiếp (HTTP)")}</h2>
@@ -229,7 +229,7 @@ export function RunSettings() {
         {!httpAccounts.length ? (
           <p className="mt-3 text-sm text-ink-2">{t("Chưa có tài khoản dùng HTTP.")}</p>
         ) : (
-          <ul className="mt-3 flex flex-col divide-y divide-line rounded-md border border-line" aria-label={t("Kết quả kiểm từng tài khoản")}>
+          <ul className="mt-3 flex flex-col divide-y divide-line rounded-md border border-sine" aria-label={t("Kết quả kiểm từng tài khoản")}>
             {httpAccounts.map((a) => {
               const r = bridge?.results.find((x) => x.accountId === a.id);
               const running = checking || !!bridge?.checking;
@@ -259,7 +259,7 @@ export function RunSettings() {
           </ul>
         )}
       </section>
-      <section className="glass-card mb-4 rounded-lg p-5">
+      <section className="glass-card mb-4 rounded-sg p-5">
         <h2 className="text-md font-semibold text-ink">{t("Giới hạn toàn app")}</h2>
         <p className="mt-1 text-sm text-ink-2">{t("Mỗi tài khoản có “Tối đa việc cùng lúc” riêng trong thẻ tài khoản. Hai số dưới đây là trần chung cho mọi tài khoản cộng lại.")}</p>
         <div className="mt-4 flex flex-col gap-4">

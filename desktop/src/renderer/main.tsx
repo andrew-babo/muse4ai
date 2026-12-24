@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { registerAllLocales } from "@content/locales/all";
-import { isLocale, localeTag, setLocale } from "@shared/i18n";
+import { isLocale, localeDir, localeTag, setLocale } from "@shared/i18n";
 import { App } from "./App";
 import "./styles.css";
 
@@ -11,6 +11,7 @@ const lang = /(?:^#|&)lang=(\w+)/.exec(location.hash)?.[1];
 if (isLocale(lang)) {
   setLocale(lang);
   document.documentElement.lang = localeTag(lang);
+  document.documentElement.dir = localeDir(lang);
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

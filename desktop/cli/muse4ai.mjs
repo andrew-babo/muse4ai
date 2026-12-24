@@ -25,144 +25,147 @@ const WAIT_STEP_S = 50;
 const WAIT_GRACE_MS = 10_000;
 const SLOW_MS = 10 * 60_000;
 
-// ------------------------------------------------------------------------------------------------ words (en, vi)
+// ------------------------------------------------------------------------------------------------ words (en, vi, ar)
 let LANG = "en";
 const TEXT = {
-  bad_flag: ["Unknown option {flag}. Put -- before text that starts with a dash.", "Không có tuỳ chọn {flag}. Đặt -- trước đoạn chữ bắt đầu bằng dấu gạch."],
-  flag_value: ["Option --{flag} needs a value.", "Tuỳ chọn --{flag} cần một giá trị."],
-  flag_not_here: ["Option --{flag} does not belong to “{cmd}”.", "Tuỳ chọn --{flag} không dùng với “{cmd}”."],
-  no_command: ["No command. Run “muse4ai help”.", "Chưa có lệnh. Chạy “muse4ai help”."],
-  bad_command: ["Unknown command “{cmd}”. Run “muse4ai help”.", "Không có lệnh “{cmd}”. Chạy “muse4ai help”."],
-  missing_arg: ["“{cmd}” needs: {what}", "“{cmd}” cần: {what}"],
-  extra_arg: ["“{cmd}” takes {n} argument(s); “{extra}” is one too many. Quote text with spaces.", "“{cmd}” chỉ nhận {n} tham số; “{extra}” bị thừa. Đặt chữ có khoảng trắng trong dấu ngoặc kép."],
-  bad_number: ["--{flag} must be a whole number from {min} to {max}.", "--{flag} phải là số nguyên từ {min} đến {max}."],
-  empty_text: ["The text is empty.", "Nội dung đang trống."],
-  both_modes: ["Use either --clean or --merge, not both.", "Chỉ dùng một trong --clean hoặc --merge."],
-  need_to: ["“swap” needs --to <account>. See the accounts with “muse4ai accounts”.", "“swap” cần --to <tài khoản>. Xem danh sách bằng “muse4ai accounts”."],
-  bad_url: ["“{url}” is not an http(s) address.", "“{url}” không phải địa chỉ http(s)."],
-  url_credentials: ["The address must not hold a user name or password.", "Địa chỉ không được chứa tên đăng nhập hay mật khẩu."],
+  bad_flag: ["Unknown option {flag}. Put -- before text that starts with a dash.", "Không có tuỳ chọn {flag}. Đặt -- trước đoạn chữ bắt đầu bằng dấu gạch.", "خيار غير معروف {flag}. ضع -- قبل النص الذي يبدأ بشرطة."],
+  flag_value: ["Option --{flag} needs a value.", "Tuỳ chọn --{flag} cần một giá trị.", "يحتاج الخيار --{flag} إلى قيمة."],
+  flag_not_here: ["Option --{flag} does not belong to “{cmd}”.", "Tuỳ chọn --{flag} không dùng với “{cmd}”.", "الخيار --{flag} لا يخص الأمر «{cmd}»."],
+  no_command: ["No command. Run “muse4ai help”.", "Chưa có lệnh. Chạy “muse4ai help”.", "لا يوجد أمر. شغّل «muse4ai help»."],
+  bad_command: ["Unknown command “{cmd}”. Run “muse4ai help”.", "Không có lệnh “{cmd}”. Chạy “muse4ai help”.", "أمر غير معروف «{cmd}». شغّل «muse4ai help»."],
+  missing_arg: ["“{cmd}” needs: {what}", "“{cmd}” cần: {what}", "يحتاج «{cmd}» إلى: {what}"],
+  extra_arg: ["“{cmd}” takes {n} argument(s); “{extra}” is one too many. Quote text with spaces.", "“{cmd}” chỉ nhận {n} tham số; “{extra}” bị thừa. Đặt chữ có khoảng trắng trong dấu ngoặc kép.", "يقبل «{cmd}» عددًا من الوسائط هو {n}؛ والوسيط «{extra}» زائد. ضع النص الذي فيه مسافات بين علامتي اقتباس."],
+  bad_number: ["--{flag} must be a whole number from {min} to {max}.", "--{flag} phải là số nguyên từ {min} đến {max}.", "يجب أن يكون --{flag} عددًا صحيحًا من {min} إلى {max}."],
+  empty_text: ["The text is empty.", "Nội dung đang trống.", "النص فارغ."],
+  both_modes: ["Use either --clean or --merge, not both.", "Chỉ dùng một trong --clean hoặc --merge.", "استخدم --clean أو --merge، لا الاثنين معًا."],
+  need_to: ["“swap” needs --to <account>. See the accounts with “muse4ai accounts”.", "“swap” cần --to <tài khoản>. Xem danh sách bằng “muse4ai accounts”.", "يحتاج «swap» إلى --to <حساب>. اعرض الحسابات بالأمر «muse4ai accounts»."],
+  bad_url: ["“{url}” is not an http(s) address.", "“{url}” không phải địa chỉ http(s).", "«{url}» ليس عنوان http(s)."],
+  url_credentials: ["The address must not hold a user name or password.", "Địa chỉ không được chứa tên đăng nhập hay mật khẩu.", "يجب ألا يحتوي العنوان على اسم مستخدم أو كلمة مرور."],
   no_key: [
     "No key yet. Set MUSE4AI_KEY (and MUSE4AI_URL), or run “muse4ai login”. Keys are made in the app: Settings → API & agent.",
     "Chưa có khoá. Đặt MUSE4AI_KEY (và MUSE4AI_URL), hoặc chạy “muse4ai login”. Khoá tạo trong app: Cài đặt → API & agent.",
+    "لا يوجد مفتاح بعد. عيّن MUSE4AI_KEY (وMUSE4AI_URL)، أو شغّل «muse4ai login». تُنشأ المفاتيح في التطبيق: الإعدادات ← API & agent.",
   ],
-  bad_key: ["That is not a Muse4AI key (msk_…). Nothing was saved.", "Đó không phải khoá Muse4AI (msk_…). Chưa lưu gì."],
-  odd_key: ["The key in {from} is not a Muse4AI key (msk_…).", "Khoá trong {from} không phải khoá Muse4AI (msk_…)."],
-  login_refused: ["The app at {url} does not accept this key. Nothing was saved.", "App ở {url} không nhận khoá này. Chưa lưu gì."],
-  old_node: ["muse4ai needs Node.js 20 or newer (this is {v}).", "muse4ai cần Node.js 20 trở lên (đang là {v})."],
-  ask_key: ["Paste the key (it is not shown): ", "Dán khoá (không hiện ra): "],
-  key_on_argv: ["The key is now in this shell's history; next time leave --key out and paste it when asked.", "Khoá vừa nằm trong lịch sử dòng lệnh; lần sau bỏ --key và dán khi được hỏi."],
-  plain_http: ["{host} is reached without encryption: anyone on the way can read the key.", "Tới {host} không có mã hoá: ai ở giữa đường cũng đọc được khoá."],
-  saved: ["Saved for {url} — key “{name}” ({scope}). File: {file}", "Đã lưu cho {url} — khoá “{name}” ({scope}). Tệp: {file}"],
-  saved_unchecked: ["Saved for {url} without checking the key. File: {file}", "Đã lưu cho {url}, chưa kiểm khoá. Tệp: {file}"],
-  login_unreachable: ["Nothing was saved. Start the app (or check the address), or add --no-check to save anyway.", "Chưa lưu gì. Hãy mở app (hoặc xem lại địa chỉ), hoặc thêm --no-check để vẫn lưu."],
-  logged_out: ["Removed {file}", "Đã xoá {file}"],
-  nothing_saved: ["Nothing is saved ({file}).", "Chưa lưu gì ({file})."],
-  config_unreadable: ["Cannot read {file}: {why}", "Không đọc được {file}: {why}"],
-  config_broken: ["{file} is not valid; run “muse4ai login” again.", "{file} bị hỏng; chạy lại “muse4ai login”."],
+  bad_key: ["That is not a Muse4AI key (msk_…). Nothing was saved.", "Đó không phải khoá Muse4AI (msk_…). Chưa lưu gì.", "هذا ليس مفتاح Muse4AI (msk_…). لم يُحفظ شيء."],
+  odd_key: ["The key in {from} is not a Muse4AI key (msk_…).", "Khoá trong {from} không phải khoá Muse4AI (msk_…).", "المفتاح في {from} ليس مفتاح Muse4AI (msk_…)."],
+  login_refused: ["The app at {url} does not accept this key. Nothing was saved.", "App ở {url} không nhận khoá này. Chưa lưu gì.", "التطبيق على {url} لا يقبل هذا المفتاح. لم يُحفظ شيء."],
+  old_node: ["muse4ai needs Node.js 20 or newer (this is {v}).", "muse4ai cần Node.js 20 trở lên (đang là {v}).", "يحتاج muse4ai إلى Node.js 20 أو أحدث (هذا {v})."],
+  ask_key: ["Paste the key (it is not shown): ", "Dán khoá (không hiện ra): ", "الصق المفتاح (لا يظهر): "],
+  key_on_argv: ["The key is now in this shell's history; next time leave --key out and paste it when asked.", "Khoá vừa nằm trong lịch sử dòng lệnh; lần sau bỏ --key và dán khi được hỏi.", "أصبح المفتاح الآن في سجلّ هذه الصدفة؛ في المرة المقبلة اترك --key والصقه عند الطلب."],
+  plain_http: ["{host} is reached without encryption: anyone on the way can read the key.", "Tới {host} không có mã hoá: ai ở giữa đường cũng đọc được khoá.", "يُوصَل إلى {host} دون تشفير: يستطيع أي شخص في الطريق قراءة المفتاح."],
+  saved: ["Saved for {url} — key “{name}” ({scope}). File: {file}", "Đã lưu cho {url} — khoá “{name}” ({scope}). Tệp: {file}", "حُفظ لـ{url} — المفتاح «{name}» ({scope}). الملف: {file}"],
+  saved_unchecked: ["Saved for {url} without checking the key. File: {file}", "Đã lưu cho {url}, chưa kiểm khoá. Tệp: {file}", "حُفظ لـ{url} دون التحقق من المفتاح. الملف: {file}"],
+  login_unreachable: ["Nothing was saved. Start the app (or check the address), or add --no-check to save anyway.", "Chưa lưu gì. Hãy mở app (hoặc xem lại địa chỉ), hoặc thêm --no-check để vẫn lưu.", "لم يُحفظ شيء. شغّل التطبيق (أو تحقق من العنوان)، أو أضف --no-check للحفظ على أي حال."],
+  logged_out: ["Removed {file}", "Đã xoá {file}", "حُذف {file}"],
+  nothing_saved: ["Nothing is saved ({file}).", "Chưa lưu gì ({file}).", "لا شيء محفوظ ({file})."],
+  config_unreadable: ["Cannot read {file}: {why}", "Không đọc được {file}: {why}", "تعذّرت قراءة {file}: {why}"],
+  config_broken: ["{file} is not valid; run “muse4ai login” again.", "{file} bị hỏng; chạy lại “muse4ai login”.", "{file} غير صالح؛ شغّل «muse4ai login» من جديد."],
   config_open: [
     "{file} holds a key but can be read by other users of this computer, and it could not be closed ({why}). The key in it is not used. Run “chmod 600 {file}”, sign in again with “muse4ai login”, or give the key in MUSE4AI_KEY.",
     "{file} có khoá nhưng người dùng khác trên máy này đọc được, và không khoá lại được ({why}). Khoá trong tệp không được dùng. Chạy “chmod 600 {file}”, đăng nhập lại bằng “muse4ai login”, hoặc đưa khoá qua MUSE4AI_KEY.",
+    "يحتوي {file} على مفتاح لكن يستطيع مستخدمون آخرون على هذا الحاسوب قراءته، وتعذّر إغلاقه ({why}). لا يُستخدم المفتاح الذي فيه. شغّل «chmod 600 {file}»، أو سجّل الدخول من جديد بالأمر «muse4ai login»، أو أعطِ المفتاح في MUSE4AI_KEY.",
   ],
-  config_tightened: ["{file} could be read by other users of this computer; it is now readable by you only.", "{file} từng đọc được bởi người dùng khác trên máy này; giờ chỉ bạn đọc được."],
-  unreachable: ["Cannot reach Muse4AI at {url} ({why}). Is the app open and its API turned on?", "Không tới được Muse4AI ở {url} ({why}). App đã mở và đã bật API chưa?"],
+  config_tightened: ["{file} could be read by other users of this computer; it is now readable by you only.", "{file} từng đọc được bởi người dùng khác trên máy này; giờ chỉ bạn đọc được.", "كان يستطيع مستخدمون آخرون على هذا الحاسوب قراءة {file}؛ أصبحت قراءته مقصورة عليك الآن."],
+  unreachable: ["Cannot reach Muse4AI at {url} ({why}). Is the app open and its API turned on?", "Không tới được Muse4AI ở {url} ({why}). App đã mở và đã bật API chưa?", "تعذّر الوصول إلى Muse4AI على {url} ({why}). هل التطبيق مفتوح وواجهة API مفعّلة فيه؟"],
   unreachable_unknown: [
     "The connection to {url} broke ({why}); it is not known whether the request arrived. Look before sending it again.",
     "Kết nối tới {url} bị đứt ({why}); chưa rõ yêu cầu đã tới chưa. Hãy xem lại trước khi gửi lần nữa.",
+    "انقطع الاتصال بـ{url} ({why})؛ لا يُعرف هل وصل الطلب أم لا. تحقق قبل إرساله من جديد.",
   ],
-  redirected: ["{url} sends callers on to {to}. Use that address.", "{url} chuyển hướng tới {to}. Hãy dùng địa chỉ đó."],
-  not_json: ["{url} did not answer like Muse4AI (HTTP {status}). Check the address.", "{url} không trả lời như Muse4AI (HTTP {status}). Xem lại địa chỉ."],
-  hint_401: ["The key is wrong or was revoked. Run “muse4ai login” with a current key.", "Khoá sai hoặc đã bị thu hồi. Chạy “muse4ai login” với khoá còn hiệu lực."],
-  cancelled_input: ["Cancelled.", "Đã huỷ."],
-  still_running: ["Stopped waiting; {code} keeps going. Look again with “muse4ai task {code}”.", "Thôi chờ; {code} vẫn chạy. Xem lại bằng “muse4ai task {code}”."],
-  timed_out: ["{code} is still going after {s} s. Wait again with “muse4ai wait {code}”.", "{code} vẫn đang chạy sau {s} giây. Chờ tiếp bằng “muse4ai wait {code}”."],
-  given: ["{code} given to {name} — {label}", "Đã giao {code} cho {name} — {label}"],
-  file_line: ["  {name} ({size}) {url}", "  {name} ({size}) {url}"],
-  files_head: ["Files:", "Tệp:"],
-  choices_head: ["Muse offers:", "Muse đưa ra các lựa chọn:"],
-  choices_reply: ["Answer with: muse4ai reply {code} --pick <number>   (or \"<your own words>\")", "Trả lời bằng: muse4ai reply {code} --pick <số>   (hoặc \"<lời của bạn>\")"],
-  reply_what: ["reply needs a message or --pick <number>.", "reply cần một lời nhắn hoặc --pick <số>."],
-  pick_or_message: ["Give either a message or --pick, not both.", "Chỉ dùng một trong hai: lời nhắn hoặc --pick."],
-  no_choices: ["{code}: Muse offered no options to pick from. Send your own words: muse4ai reply {code} \"<message>\"", "{code}: Muse không đưa ra lựa chọn nào để chọn. Hãy gửi lời của bạn: muse4ai reply {code} \"<lời>\""],
-  bad_pick: ["{code}: Muse offered {n} option(s); --pick takes a number from 1 to {n}.", "{code}: Muse đưa ra {n} lựa chọn; --pick nhận số từ 1 đến {n}."],
-  not_waiting: ["{code} is not waiting for a reply ({label}).", "{code} không chờ trả lời ({label})."],
-  picked: ["Answering {code} with: {option}", "Trả lời {code} bằng: {option}"],
-  cut: ["(the answer was cut; the full text is among the files)", "(câu trả lời bị cắt; bản đầy đủ nằm trong các tệp)"],
-  no_answer: ["(no answer)", "(chưa có câu trả lời)"],
-  more: ["More: add --before {code}", "Còn nữa: thêm --before {code}"],
-  none: ["Nothing to show.", "Chưa có gì."],
-  sync_changed: ["Backed up {name}: {changed} of {files} files changed.", "Đã sao lưu {name}: {changed} trên {files} tệp có thay đổi."],
-  sync_same: ["Nothing changed for {name} ({files} files).", "{name} không có gì thay đổi ({files} tệp)."],
-  exists: ["{file} already exists; add --force to replace it.", "{file} đã có; thêm --force để ghi đè."],
-  exported: ["{bytes} written to {file}", "Đã ghi {bytes} vào {file}"],
-  cannot_read: ["Cannot read {file}: {why}", "Không đọc được {file}: {why}"],
-  cannot_write: ["Cannot write {file}: {why}", "Không ghi được {file}: {why}"],
-  imported: ["Imported as {name} ({handle}). It has no account yet: muse4ai swap {handle} --to <account>", "Đã nhập thành {name} ({handle}). Chưa có tài khoản: muse4ai swap {handle} --to <tài khoản>"],
-  swap_line: ["{name} → {to}: {label}", "{name} → {to}: {label}"],
-  swap_counts: ["written {w} · already the same {m} · kept {k} · deleted {d}", "đã ghi {w} · đã giống sẵn {m} · giữ lại {k} · đã xoá {d}"],
-  swap_stopped: ["Stopped at step {step}{what}: {why}", "Dừng ở bước {step}{what}: {why}"],
-  h_handle: ["HANDLE", "TÊN GỌI"],
-  h_name: ["NAME", "TÊN"],
-  h_status: ["STATUS", "TRẠNG THÁI"],
-  h_tasks: ["TASKS", "VIỆC"],
-  h_account: ["ACCOUNT", "TÀI KHOẢN"],
-  h_backup: ["LAST BACKUP", "SAO LƯU GẦN NHẤT"],
-  h_code: ["CODE", "MÃ"],
-  h_employee: ["EMPLOYEE", "NHÂN VIÊN"],
-  h_title: ["TITLE", "TIÊU ĐỀ"],
-  h_updated: ["UPDATED", "CẬP NHẬT"],
-  h_path: ["PATH", "ĐƯỜNG DẪN"],
-  h_size: ["SIZE", "DUNG LƯỢNG"],
-  h_group: ["KIND", "LOẠI"],
-  h_free: ["FREE", "RỜI"],
-  h_media: ["IMAGES/VIDEO", "ẢNH/VIDEO"],
-  h_at_once: ["AT ONCE", "CÙNG LÚC"],
-  yes: ["yes", "có"],
-  no: ["no", "không"],
-  has_account: ["has one", "đã có"],
-  no_account: ["none", "chưa có"],
-  l_key: ["Key", "Khoá"],
-  l_accounts: ["Accounts", "Tài khoản"],
-  l_employees: ["Employees", "Nhân viên"],
-  l_account: ["Account", "Tài khoản"],
-  l_tasks: ["Tasks", "Việc"],
-  l_backup: ["Last backup", "Sao lưu gần nhất"],
-  l_profile: ["Profile", "Hồ sơ"],
-  l_swap: ["Change of account", "Đổi tài khoản"],
-  l_skills: ["Skills", "Kỹ năng"],
-  l_skipped: ["Left out of the backup", "Không sao lưu"],
-  l_backup_error: ["Backup problem", "Lỗi sao lưu"],
-  l_suggested: ["Could take over", "Có thể thay"],
-  l_history: ["History:", "Dòng việc:"],
-  tasks_count: ["{running} running, {open} unfinished", "{running} đang chạy, {open} chưa xong"],
-  files_count: ["{files} files, {size}", "{files} tệp, {size}"],
-  swap_mode_merge: ["add on top of what the new account holds", "nạp thêm vào những gì tài khoản mới đang có"],
-  swap_mode_clean: ["empty the new account first", "làm sạch tài khoản mới rồi nạp"],
-  auto_on: ["takes a loose account by itself", "tự lấy tài khoản rời"],
-  auto_off: ["waits for you", "chờ bạn chọn"],
-  g_ready: ["ready", "sẵn sàng"],
-  g_busy: ["busy", "đang bận"],
-  g_waiting: ["waiting", "đang chờ"],
-  g_needs_user: ["needs you", "cần bạn"],
-  g_paused: ["paused", "tạm dừng"],
-  s_read: ["view only", "chỉ xem"],
-  s_generate: ["create and cancel", "tạo và huỷ"],
-  s_staff: ["manage employees", "quản lý nhân viên"],
-  t_given: ["given", "giao"],
-  t_started: ["started", "bắt đầu"],
-  t_ended: ["ended", "kết thúc"],
-  new_conversation: ["(new conversation after a change of account)", "(hội thoại mới sau khi đổi tài khoản)"],
+  redirected: ["{url} sends callers on to {to}. Use that address.", "{url} chuyển hướng tới {to}. Hãy dùng địa chỉ đó.", "يحوّل {url} المتصلين إلى {to}. استخدم ذلك العنوان."],
+  not_json: ["{url} did not answer like Muse4AI (HTTP {status}). Check the address.", "{url} không trả lời như Muse4AI (HTTP {status}). Xem lại địa chỉ.", "لم يردّ {url} كما يردّ Muse4AI (HTTP {status}). تحقق من العنوان."],
+  hint_401: ["The key is wrong or was revoked. Run “muse4ai login” with a current key.", "Khoá sai hoặc đã bị thu hồi. Chạy “muse4ai login” với khoá còn hiệu lực.", "المفتاح خاطئ أو أُلغي. شغّل «muse4ai login» بمفتاح سارٍ."],
+  cancelled_input: ["Cancelled.", "Đã huỷ.", "أُلغي."],
+  still_running: ["Stopped waiting; {code} keeps going. Look again with “muse4ai task {code}”.", "Thôi chờ; {code} vẫn chạy. Xem lại bằng “muse4ai task {code}”.", "توقف الانتظار؛ و{code} ما زالت قيد التنفيذ. انظر من جديد بالأمر «muse4ai task {code}»."],
+  timed_out: ["{code} is still going after {s} s. Wait again with “muse4ai wait {code}”.", "{code} vẫn đang chạy sau {s} giây. Chờ tiếp bằng “muse4ai wait {code}”.", "ما زالت {code} قيد التنفيذ بعد مرور {s} من الثواني. انتظر من جديد بالأمر «muse4ai wait {code}»."],
+  given: ["{code} given to {name} — {label}", "Đã giao {code} cho {name} — {label}", "أُسندت {code} إلى {name} — {label}"],
+  file_line: ["  {name} ({size}) {url}", "  {name} ({size}) {url}", "  {name} ({size}) {url}"],
+  files_head: ["Files:", "Tệp:", "الملفات:"],
+  choices_head: ["Muse offers:", "Muse đưa ra các lựa chọn:", "يعرض Muse:"],
+  choices_reply: ["Answer with: muse4ai reply {code} --pick <number>   (or \"<your own words>\")", "Trả lời bằng: muse4ai reply {code} --pick <số>   (hoặc \"<lời của bạn>\")", "أجب بالأمر: muse4ai reply {code} --pick <رقم>   (أو \"<كلماتك>\")"],
+  reply_what: ["reply needs a message or --pick <number>.", "reply cần một lời nhắn hoặc --pick <số>.", "يحتاج reply إلى رسالة أو --pick <رقم>."],
+  pick_or_message: ["Give either a message or --pick, not both.", "Chỉ dùng một trong hai: lời nhắn hoặc --pick.", "أعطِ رسالة أو --pick، لا الاثنين معًا."],
+  no_choices: ["{code}: Muse offered no options to pick from. Send your own words: muse4ai reply {code} \"<message>\"", "{code}: Muse không đưa ra lựa chọn nào để chọn. Hãy gửi lời của bạn: muse4ai reply {code} \"<lời>\"", "{code}: لم يعرض Muse خيارات للاختيار منها. أرسل كلماتك: muse4ai reply {code} \"<رسالة>\""],
+  bad_pick: ["{code}: Muse offered {n} option(s); --pick takes a number from 1 to {n}.", "{code}: Muse đưa ra {n} lựa chọn; --pick nhận số từ 1 đến {n}.", "{code}: عدد الخيارات التي عرضها Muse هو {n}؛ ويقبل --pick رقمًا من 1 إلى {n}."],
+  not_waiting: ["{code} is not waiting for a reply ({label}).", "{code} không chờ trả lời ({label}).", "{code} ليست بانتظار رد ({label})."],
+  picked: ["Answering {code} with: {option}", "Trả lời {code} bằng: {option}", "الرد على {code} بـ: {option}"],
+  cut: ["(the answer was cut; the full text is among the files)", "(câu trả lời bị cắt; bản đầy đủ nằm trong các tệp)", "(قُطع الرد؛ النص الكامل موجود بين الملفات)"],
+  no_answer: ["(no answer)", "(chưa có câu trả lời)", "(لا رد)"],
+  more: ["More: add --before {code}", "Còn nữa: thêm --before {code}", "المزيد: أضف --before {code}"],
+  none: ["Nothing to show.", "Chưa có gì.", "لا شيء للعرض."],
+  sync_changed: ["Backed up {name}: {changed} of {files} files changed.", "Đã sao lưu {name}: {changed} trên {files} tệp có thay đổi.", "نُسخ {name} احتياطيًا: عدد الملفات المتغيرة {changed} من أصل {files}."],
+  sync_same: ["Nothing changed for {name} ({files} files).", "{name} không có gì thay đổi ({files} tệp).", "لم يتغير شيء لدى {name} (عدد الملفات {files})."],
+  exists: ["{file} already exists; add --force to replace it.", "{file} đã có; thêm --force để ghi đè.", "{file} موجود أصلًا؛ أضف --force لاستبداله."],
+  exported: ["{bytes} written to {file}", "Đã ghi {bytes} vào {file}", "كُتب {bytes} إلى {file}"],
+  cannot_read: ["Cannot read {file}: {why}", "Không đọc được {file}: {why}", "تعذّرت قراءة {file}: {why}"],
+  cannot_write: ["Cannot write {file}: {why}", "Không ghi được {file}: {why}", "تعذّرت الكتابة إلى {file}: {why}"],
+  imported: ["Imported as {name} ({handle}). It has no account yet: muse4ai swap {handle} --to <account>", "Đã nhập thành {name} ({handle}). Chưa có tài khoản: muse4ai swap {handle} --to <tài khoản>", "استُورد باسم {name} ({handle}). ليس له حساب بعد: muse4ai swap {handle} --to <حساب>"],
+  swap_line: ["{name} → {to}: {label}", "{name} → {to}: {label}", "{name} → {to}: {label}"],
+  swap_counts: ["written {w} · already the same {m} · kept {k} · deleted {d}", "đã ghi {w} · đã giống sẵn {m} · giữ lại {k} · đã xoá {d}", "المكتوب {w} · المطابق أصلًا {m} · المحفوظ {k} · المحذوف {d}"],
+  swap_stopped: ["Stopped at step {step}{what}: {why}", "Dừng ở bước {step}{what}: {why}", "توقف عند الخطوة {step}{what}: {why}"],
+  h_handle: ["HANDLE", "TÊN GỌI", "المعرّف"],
+  h_name: ["NAME", "TÊN", "الاسم"],
+  h_status: ["STATUS", "TRẠNG THÁI", "الحالة"],
+  h_tasks: ["TASKS", "VIỆC", "المهام"],
+  h_account: ["ACCOUNT", "TÀI KHOẢN", "الحساب"],
+  h_backup: ["LAST BACKUP", "SAO LƯU GẦN NHẤT", "آخر نسخ احتياطي"],
+  h_code: ["CODE", "MÃ", "الرمز"],
+  h_employee: ["EMPLOYEE", "NHÂN VIÊN", "الموظف"],
+  h_title: ["TITLE", "TIÊU ĐỀ", "العنوان"],
+  h_updated: ["UPDATED", "CẬP NHẬT", "آخر تحديث"],
+  h_path: ["PATH", "ĐƯỜNG DẪN", "المسار"],
+  h_size: ["SIZE", "DUNG LƯỢNG", "الحجم"],
+  h_group: ["KIND", "LOẠI", "النوع"],
+  h_free: ["FREE", "RỜI", "متاح"],
+  h_media: ["IMAGES/VIDEO", "ẢNH/VIDEO", "الصور/الفيديو"],
+  h_at_once: ["AT ONCE", "CÙNG LÚC", "في وقت واحد"],
+  yes: ["yes", "có", "نعم"],
+  no: ["no", "không", "لا"],
+  has_account: ["has one", "đã có", "يوجد"],
+  no_account: ["none", "chưa có", "لا يوجد"],
+  l_key: ["Key", "Khoá", "المفتاح"],
+  l_accounts: ["Accounts", "Tài khoản", "الحسابات"],
+  l_employees: ["Employees", "Nhân viên", "الموظفون"],
+  l_account: ["Account", "Tài khoản", "الحساب"],
+  l_tasks: ["Tasks", "Việc", "المهام"],
+  l_backup: ["Last backup", "Sao lưu gần nhất", "آخر نسخ احتياطي"],
+  l_profile: ["Profile", "Hồ sơ", "الملف التعريفي"],
+  l_swap: ["Change of account", "Đổi tài khoản", "تغيير الحساب"],
+  l_skills: ["Skills", "Kỹ năng", "المهارات"],
+  l_skipped: ["Left out of the backup", "Không sao lưu", "المستبعَد من النسخ الاحتياطي"],
+  l_backup_error: ["Backup problem", "Lỗi sao lưu", "مشكلة في النسخ الاحتياطي"],
+  l_suggested: ["Could take over", "Có thể thay", "يمكنه أن يحلّ محله"],
+  l_history: ["History:", "Dòng việc:", "السجل:"],
+  tasks_count: ["{running} running, {open} unfinished", "{running} đang chạy, {open} chưa xong", "الجارية {running}، غير المنتهية {open}"],
+  files_count: ["{files} files, {size}", "{files} tệp, {size}", "عدد الملفات {files}، {size}"],
+  swap_mode_merge: ["add on top of what the new account holds", "nạp thêm vào những gì tài khoản mới đang có", "الإضافة فوق ما يحتويه الحساب الجديد"],
+  swap_mode_clean: ["empty the new account first", "làm sạch tài khoản mới rồi nạp", "إفراغ الحساب الجديد أولًا"],
+  auto_on: ["takes a loose account by itself", "tự lấy tài khoản rời", "يأخذ حسابًا حرًا بنفسه"],
+  auto_off: ["waits for you", "chờ bạn chọn", "ينتظرك"],
+  g_ready: ["ready", "sẵn sàng", "جاهز"],
+  g_busy: ["busy", "đang bận", "مشغول"],
+  g_waiting: ["waiting", "đang chờ", "منتظر"],
+  g_needs_user: ["needs you", "cần bạn", "يحتاج إليك"],
+  g_paused: ["paused", "tạm dừng", "موقوف مؤقتًا"],
+  s_read: ["view only", "chỉ xem", "العرض فقط"],
+  s_generate: ["create and cancel", "tạo và huỷ", "الإنشاء والإلغاء"],
+  s_staff: ["manage employees", "quản lý nhân viên", "إدارة الموظفين"],
+  t_given: ["given", "giao", "أُسندت"],
+  t_started: ["started", "bắt đầu", "بدأت"],
+  t_ended: ["ended", "kết thúc", "انتهت"],
+  new_conversation: ["(new conversation after a change of account)", "(hội thoại mới sau khi đổi tài khoản)", "(محادثة جديدة بعد تغيير الحساب)"],
 };
 
 function t(key, params = {}) {
   const pair = TEXT[key];
-  const s = pair ? pair[LANG === "vi" ? 1 : 0] : key;
+  const s = pair ? pair[LANG === "ar" ? 2 : LANG === "vi" ? 1 : 0] : key;
   return s.replace(/\{(\w+)\}/g, (_, k) => (params[k] === undefined || params[k] === null ? "" : String(params[k])));
 }
 
 const HELP = {
   en: `muse4ai {version} — work with Muse4AI employees from a terminal
 
-Usage: muse4ai <command> [arguments] [--json] [--url <address>] [--lang en|vi]
+Usage: muse4ai <command> [arguments] [--json] [--url <address>] [--lang en|vi|ar]
 
 Look
   status                               the app, this key, accounts and employees at a glance
@@ -205,7 +208,7 @@ Exit codes: 0 done · 1 wrong use or the app refused the request · 2 the app co
             3 the task (or change of account) ended unsuccessfully · 4 --timeout ran out, the task is still going`,
   vi: `muse4ai {version} — làm việc với nhân viên Muse4AI từ dòng lệnh
 
-Cách dùng: muse4ai <lệnh> [tham số] [--json] [--url <địa chỉ>] [--lang en|vi]
+Cách dùng: muse4ai <lệnh> [tham số] [--json] [--url <địa chỉ>] [--lang en|vi|ar]
 
 Xem
   status                               app, khoá đang dùng, tài khoản và nhân viên trong một màn
@@ -246,6 +249,49 @@ Khoá lấy từ MUSE4AI_KEY và địa chỉ từ MUSE4AI_URL, nếu không th�
 
 Mã thoát: 0 xong · 1 dùng sai hoặc app từ chối yêu cầu · 2 không tới được app hoặc app lỗi
           3 việc (hoặc lần đổi tài khoản) kết thúc không thành · 4 hết --timeout, việc vẫn đang chạy`,
+  ar: `muse4ai {version} — العمل مع موظفي Muse4AI من الطرفية
+
+الاستخدام: muse4ai <أمر> [وسائط] [--json] [--url <عنوان>] [--lang en|vi|ar]
+
+العرض
+  status                               التطبيق وهذا المفتاح والحسابات والموظفون في نظرة واحدة
+  employees                            قائمة الموظفين
+  employee <الاسم>                     موظف واحد
+  tasks [--employee <الاسم>] [--status <الحالة>] [--limit <n>] [--before <الرمز>]
+  task <الرمز>                         مهمة واحدة: رسائلها وردودها وملفاتها وسجلها
+  accounts                             حسابات Muse ولمن تعمل            (مفتاح staff)
+
+إسناد العمل
+  assign <الاسم> "<المهمة>" [--title <نص>] [--wait] [--timeout <ثوانٍ>] [--request-id <id>]
+  reply <الرمز> "<رسالة>" [--wait] [--timeout <ثوانٍ>]
+  reply <الرمز> --pick <n> [--wait]     الرد بالخيار رقم n الذي عرضه Muse، كما ظهر تمامًا
+  wait <الرمز> [--timeout <ثوانٍ>]      الانتظار حتى تنتهي المهمة ثم طباعة ردها
+  cancel <الرمز>
+  rerun <الرمز> [--wait]               إعادة إرسال آخر رسالة في مهمة فاشلة أو ملغاة
+
+الملف التعريفي                                                                                  (مفتاح staff)
+  sync <الاسم>                         نسخ ملفات الموظف من حسابه احتياطيًا الآن
+  files <الاسم>                        قائمة ملفات الملف التعريفي
+  cat <الاسم> <المسار>                 طباعة ملف واحد، مثال: cat mai IDENTITY.md
+  export <الاسم> [-o <ملف> | -o -] [--snapshot <id>] [--force]
+  import <ملف> [--name <الاسم>]
+  swap <الاسم> --to <حساب> [--clean | --merge]
+
+الاتصال
+  login [--url <عنوان>] [--key <مفتاح>]   حفظ العنوان والمفتاح لهذا المستخدم؛ اترك --key للصقه دون إظهاره
+  logout                                  نسيانهما
+
+<الاسم> هو المعرّف المختصر للموظف (bien-kich) أو معرّفه أو اسمه الدقيق.
+اكتب - مكان المهمة أو الرسالة لقراءتها من الإدخال القياسي؛ و-o - يكتب ZIP إلى الإخراج القياسي.
+يطبع --json ما ردّ به التطبيق، للبرامج النصية والوكلاء. وبدون --wait يطبع assign رمز المهمة فقط.
+يجعل --request-id تكرار assign آمنًا: المعرّف نفسه يعطي المهمة نفسها، ولا ينشئ مهمة ثانية أبدًا.
+بدون --timeout يستمر --wait وwait حتى تنتهي المهمة؛ وCtrl+C يوقف الانتظار لا المهمة.
+
+يأتي المفتاح من MUSE4AI_KEY والعنوان من MUSE4AI_URL، وإلا فمن الملف الذي يكتبه "login"
+({config}؛ ويشير MUSE4AI_CONFIG إلى ملف آخر). والعنوان الافتراضي هو {default_url}. ولا يُطبع المفتاح أبدًا.
+
+رموز الخروج: 0 تم · 1 استخدام خاطئ أو رفض التطبيق الطلب · 2 تعذّر الوصول إلى التطبيق أو فشل
+            3 انتهت المهمة (أو تغيير الحساب) دون نجاح · 4 انتهت مهلة --timeout والمهمة ما زالت تعمل`,
 };
 
 // ------------------------------------------------------------------------------------------------ small helpers
@@ -347,7 +393,7 @@ export function parseArgs(argv) {
 function detectLang(argv, env) {
   const i = argv.findIndex((a) => a === "--lang" || a.startsWith("--lang="));
   const asked = i < 0 ? env.MUSE4AI_LANG : argv[i].includes("=") ? argv[i].split("=")[1] : argv[i + 1];
-  const pick = (v) => (/^vi/i.test(v ?? "") ? "vi" : /^en/i.test(v ?? "") ? "en" : null);
+  const pick = (v) => (/^ar/i.test(v ?? "") ? "ar" : /^vi/i.test(v ?? "") ? "vi" : /^en/i.test(v ?? "") ? "en" : null);
   const fromEnv = pick(env.LC_ALL) ?? pick(env.LC_MESSAGES) ?? pick(env.LANG);
   let system = null;
   try {
@@ -976,7 +1022,7 @@ const COMMANDS = {
 };
 
 function helpText() {
-  return HELP[LANG === "vi" ? "vi" : "en"].replace("{version}", VERSION).replace("{config}", configPath()).replace("{default_url}", DEFAULT_URL);
+  return HELP[LANG === "ar" ? "ar" : LANG === "vi" ? "vi" : "en"].replace("{version}", VERSION).replace("{config}", configPath()).replace("{default_url}", DEFAULT_URL);
 }
 
 /** Runs one command line and returns its exit code. Never throws; never prints the key. */

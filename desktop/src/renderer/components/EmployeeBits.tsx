@@ -48,9 +48,9 @@ export function Disclosure({ title, count, children, defaultOpen = false }: { ti
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
-    <section className="glass-card rounded-lg">
+    <section className="glass-card rounded-sg">
       <h2>
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 rounded-lg px-5 py-4 text-left text-md font-semibold text-ink focus-visible:ring-2 focus-visible:ring-accent">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 rounded-sg px-5 py-4 text-start text-md font-semibold text-ink focus-visible:ring-2 focus-visible:ring-accent">
           <ChevronRight className={cx("size-4 shrink-0 text-ink-2 transition-transform duration-150", open && "rotate-90")} aria-hidden />
           <span className="min-w-0 flex-1 truncate">{title}</span>
           {count !== undefined && <span className="font-mono text-sm font-normal text-ink-2">{count}</span>}
@@ -71,7 +71,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
       ref={ref}
       className={cx(
         "w-full resize-y rounded-[12px] border bg-surface px-3 py-2 text-base leading-6 text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-        invalid ? "border-danger" : "border-line-strong",
+        invalid ? "border-danger" : "border-sine-strong",
         className,
       )}
       {...rest}
@@ -81,7 +81,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, children, ...rest }, ref) {
   return (
-    <select ref={ref} className={cx("h-10 w-full rounded-[12px] border border-line-strong bg-surface px-3 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50", className)} {...rest}>
+    <select ref={ref} className={cx("h-10 w-full rounded-[12px] border border-sine-strong bg-surface px-3 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50", className)} {...rest}>
       {children}
     </select>
   );

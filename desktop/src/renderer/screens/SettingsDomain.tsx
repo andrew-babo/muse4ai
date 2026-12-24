@@ -52,10 +52,10 @@ function Copyable({ text, value, label }: { text: string; value?: string; label:
 function CodeBlock({ code, label }: { code: string; label: string }) {
   return (
     <div className="relative min-w-0">
-      <pre className="scroll-area max-h-56 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-all rounded-[12px] bg-ink/5 p-3 pr-12 font-mono text-xs leading-5 text-ink" data-selectable>
+      <pre className="scroll-area max-h-56 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-all rounded-[12px] bg-ink/5 p-3 pe-12 font-mono text-xs leading-5 text-ink" data-selectable>
         {code}
       </pre>
-      <IconButton label={label} size="sm" className="absolute right-2 top-2" onClick={() => copyText(code, t("Đã chép"))}>
+      <IconButton label={label} size="sm" className="absolute end-2 top-2" onClick={() => copyText(code, t("Đã chép"))}>
         <Copy className="size-4" />
       </IconButton>
     </div>
@@ -240,7 +240,7 @@ export function DomainCard({ api }: { api: ApiStatus }) {
   };
 
   return (
-    <section className="glass-card mb-4 rounded-lg p-5" aria-labelledby="domain-title">
+    <section className="glass-card mb-4 rounded-sg p-5" aria-labelledby="domain-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="domain-title" className="text-md font-semibold text-ink">
@@ -415,7 +415,7 @@ export function AddressPicker({ urls, value, onChange }: { urls: AgentUrl[]; val
             title={u.url}
             className={cx(
               "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
-              on ? "border-accent bg-accent-soft text-ink" : "border-line bg-ink/5 text-ink-2 hover:text-ink",
+              on ? "border-accent bg-accent-soft text-ink" : "border-sine bg-ink/5 text-ink-2 hover:text-ink",
             )}
           >
             <span className={cx("size-2 rounded-full", u.online ? "bg-ok" : "bg-attention")} aria-hidden />

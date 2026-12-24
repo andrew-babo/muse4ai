@@ -45,7 +45,7 @@ export function QuotaPanel({ account: a }: { account: Account }) {
         <h3 className="text-xs font-medium text-ink-2">{t("Hạn mức Muse")}</h3>
         {v.known && a.quota?.plan && (
           <span className="truncate text-xs text-ink-3" title={a.quota.plan}>
-            · {a.quota.plan}
+            · {t(a.quota.plan)}
           </span>
         )}
         <span className="flex-1" />

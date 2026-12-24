@@ -90,7 +90,7 @@ export function Guide({ slug }: { slug?: string }) {
         </div>
         <label className="relative mt-4 block">
           <span className="sr-only">{t("Tìm trong hướng dẫn")}</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
           <TextInput
             ref={searchRef}
             value={query}
@@ -99,11 +99,11 @@ export function Guide({ slug }: { slug?: string }) {
               if (e.key === "Escape") setQuery("");
             }}
             placeholder={t("Tìm bài, ví dụ “hàng chờ”")}
-            className="pl-9 pr-8"
+            className="ps-9 pe-8"
             aria-controls="guide-results"
           />
           {query && (
-            <button type="button" onClick={() => setQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-3 hover:text-ink" aria-label={t("Xoá tìm kiếm")}>
+            <button type="button" onClick={() => setQuery("")} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-3 hover:text-ink" aria-label={t("Xoá tìm kiếm")}>
               <X className="size-3.5" />
             </button>
           )}
@@ -159,7 +159,7 @@ function Toc({ toc, locale, current }: { toc: ReturnType<typeof guideToc>; local
         {toc.map((c) => (
           <li key={c.id}>
             <div className="px-2 text-sm font-semibold text-ink">
-              <span className="mr-1.5 font-mono text-xs text-ink-3">{c.order}</span>
+              <span className="me-1.5 font-mono text-xs text-ink-3">{c.order}</span>
               {pick(c.title, locale)}
             </div>
             <ul className="mt-1 flex flex-col">
@@ -169,7 +169,7 @@ function Toc({ toc, locale, current }: { toc: ReturnType<typeof guideToc>; local
                     type="button"
                     onClick={() => navigate(`/guide/${d.slug}`)}
                     aria-current={current === d.slug ? "page" : undefined}
-                    className={cx("w-full rounded-[10px] px-2 py-1.5 text-left text-sm leading-snug", current === d.slug ? "bg-surface font-medium text-ink shadow-sm" : "text-ink-2 hover:bg-surface/60 hover:text-ink")}
+                    className={cx("w-full rounded-[10px] px-2 py-1.5 text-start text-sm leading-snug", current === d.slug ? "bg-surface font-medium text-ink shadow-sm" : "text-ink-2 hover:bg-surface/60 hover:text-ink")}
                   >
                     {pick(d.title, locale)}
                   </button>
@@ -197,7 +197,7 @@ function SearchResults({ query, locale, current }: { query: string; locale: Loca
             const d = doc(slugOf(p));
             return d ? (
               <li key={p}>
-                <button type="button" onClick={() => navigate(`/guide/${d.slug}`)} className="w-full rounded-[10px] px-2 py-1.5 text-left text-sm text-accent-ink hover:bg-accent-soft">
+                <button type="button" onClick={() => navigate(`/guide/${d.slug}`)} className="w-full rounded-[10px] px-2 py-1.5 text-start text-sm text-accent-ink hover:bg-accent-soft">
                   {pick(d.title, locale)}
                 </button>
               </li>
@@ -219,7 +219,7 @@ function SearchResults({ query, locale, current }: { query: string; locale: Loca
               type="button"
               onClick={() => navigate(`/guide/${slugOf(h.path)}`)}
               aria-current={current === slugOf(h.path) ? "page" : undefined}
-              className={cx("w-full rounded-[10px] px-2 py-2 text-left", current === slugOf(h.path) ? "bg-surface shadow-sm" : "hover:bg-surface/60")}
+              className={cx("w-full rounded-[10px] px-2 py-2 text-start", current === slugOf(h.path) ? "bg-surface shadow-sm" : "hover:bg-surface/60")}
             >
               <span className="block text-sm font-medium text-ink">{h.title}</span>
               <span className="mt-0.5 line-clamp-2 block text-xs text-ink-2">{h.summary}</span>
@@ -260,11 +260,11 @@ function Article({ d, locale, onOpenLink, onWeb }: { d: DocArticle; locale: Loca
       </div>
 
       {d.before.length > 0 && (
-        <section className="mt-6 rounded-lg bg-accent-soft/60 px-5 py-4" aria-labelledby="g-before">
+        <section className="mt-6 rounded-sg bg-accent-soft/60 px-5 py-4" aria-labelledby="g-before">
           <h3 id="g-before" className="text-base font-semibold text-ink">
             {t("Trước khi bắt đầu")}
           </h3>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-base text-ink">
+          <ul className="mt-2 list-disc space-y-1.5 ps-5 text-base text-ink">
             {d.before.map((b, i) => (
               <li key={i}>{rich(pick(b, locale))}</li>
             ))}
@@ -290,7 +290,7 @@ function Article({ d, locale, onOpenLink, onWeb }: { d: DocArticle; locale: Loca
       {d.slug === "glossary" && <Glossary locale={locale} />}
       {d.slug === "open-source" && <Credits locale={locale} onOpenLink={onOpenLink} />}
 
-      <section className="mt-8 flex gap-3 rounded-lg bg-ok-soft/70 px-5 py-4" aria-labelledby="g-ok">
+      <section className="mt-8 flex gap-3 rounded-sg bg-ok-soft/70 px-5 py-4" aria-labelledby="g-ok">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-ok-ink" aria-hidden />
         <div>
           <h3 id="g-ok" className="text-base font-semibold text-ink">
@@ -339,9 +339,9 @@ function Article({ d, locale, onOpenLink, onWeb }: { d: DocArticle; locale: Loca
         </section>
       )}
 
-      <nav aria-label={t("Bài trước và bài sau")} className="mt-10 grid grid-cols-2 gap-3 border-t border-line pt-5">
+      <nav aria-label={t("Bài trước và bài sau")} className="mt-10 grid grid-cols-2 gap-3 border-t border-sine pt-5">
         {prev ? (
-          <button type="button" onClick={() => navigate(`/guide/${prev.slug}`)} className="glass-card flex flex-col items-start rounded-md px-4 py-3 text-left hover:bg-surface">
+          <button type="button" onClick={() => navigate(`/guide/${prev.slug}`)} className="glass-card flex flex-col items-start rounded-md px-4 py-3 text-start hover:bg-surface">
             <span className="flex items-center gap-1 text-xs text-ink-3">
               <ArrowLeft className="size-3.5" aria-hidden />
               {t("Bài trước")}
@@ -352,7 +352,7 @@ function Article({ d, locale, onOpenLink, onWeb }: { d: DocArticle; locale: Loca
           <span />
         )}
         {next ? (
-          <button type="button" onClick={() => navigate(`/guide/${next.slug}`)} className="glass-card flex flex-col items-end rounded-md px-4 py-3 text-right hover:bg-surface">
+          <button type="button" onClick={() => navigate(`/guide/${next.slug}`)} className="glass-card flex flex-col items-end rounded-md px-4 py-3 text-end hover:bg-surface">
             <span className="flex items-center gap-1 text-xs text-ink-3">
               {t("Bài sau")}
               <ArrowRight className="size-3.5" aria-hidden />
@@ -387,7 +387,7 @@ function Body({ text, render, small }: { text: string; render: (s: string) => Re
         b.t === "p" ? (
           <p key={i}>{render(b.v)}</p>
         ) : (
-          <ul key={i} className="list-disc space-y-1 pl-5">
+          <ul key={i} className="list-disc space-y-1 ps-5">
             {b.items.map((it, j) => (
               <li key={j}>{render(it)}</li>
             ))}
@@ -442,11 +442,11 @@ function Rich({ text, locale, seen, onOpenLink }: { text: string; locale: Locale
 function RefTable({ table, locale, render }: { table: StepTable; locale: Locale; render: (s: string) => ReactNode }) {
   const caption = pick(table.caption, locale);
   return (
-    <div role="region" aria-label={caption} tabIndex={0} className="mt-3 max-w-full overflow-x-auto rounded-md border border-line bg-surface">
-      <table className="w-full border-collapse text-left text-sm leading-snug text-ink" data-selectable>
+    <div role="region" aria-label={caption} tabIndex={0} className="mt-3 max-w-full overflow-x-auto rounded-md border border-sine bg-surface">
+      <table className="w-full border-collapse text-start text-sm leading-snug text-ink" data-selectable>
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-line bg-ink/5">
+          <tr className="border-b border-sine bg-ink/5">
             {table.head.map((h, i) => (
               <th key={i} scope="col" className="whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-ink-2">
                 {pick(h, locale)}
@@ -456,7 +456,7 @@ function RefTable({ table, locale, render }: { table: StepTable; locale: Locale;
         </thead>
         <tbody>
           {table.rows.map((r, i) => (
-            <tr key={i} className="border-b border-line last:border-b-0">
+            <tr key={i} className="border-b border-sine last:border-b-0">
               {r.map((c, j) => (
                 <td key={j} className="px-3.5 py-1.5 align-top [&_code]:whitespace-nowrap">
                   {render(pick(c, locale))}
@@ -505,14 +505,14 @@ function Shot({ id, locale }: { id: string; locale: Locale }) {
   const alt = pick(s.alt, locale);
   if (!url || broken)
     return (
-      <div className="mt-3 flex items-center gap-3 rounded-md border border-dashed border-line-strong px-4 py-3 text-sm text-ink-2" role="img" aria-label={alt}>
+      <div className="mt-3 flex items-center gap-3 rounded-md border border-dashed border-sine-strong px-4 py-3 text-sm text-ink-2" role="img" aria-label={alt}>
         <ImageOff className="size-4 shrink-0" aria-hidden />
         <span>{alt}</span>
       </div>
     );
   return (
     <figure className="mt-3">
-      <button type="button" onClick={() => setOpen(true)} className="block w-full overflow-hidden rounded-md border border-line shadow-sm transition-shadow hover:shadow-md" aria-label={t("Phóng to ảnh: {alt}", { alt })}>
+      <button type="button" onClick={() => setOpen(true)} className="block w-full overflow-hidden rounded-md border border-sine shadow-sm transition-shadow hover:shadow-md" aria-label={t("Phóng to ảnh: {alt}", { alt })}>
         <img src={url} alt={alt} width={s.w / 2} height={s.h / 2} loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-auto w-full" />
       </button>
       <figcaption className="mt-1.5 text-xs text-ink-3">{alt}</figcaption>
@@ -629,7 +629,7 @@ function AgentCard({ locale, onOpenLink }: { locale: Locale; onOpenLink: (href: 
   };
 
   return (
-    <section className="glass-card rounded-lg p-5" aria-labelledby="g-agent">
+    <section className="glass-card rounded-sg p-5" aria-labelledby="g-agent">
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-accent-ink" aria-hidden />
         <h2 id="g-agent" className="text-md font-semibold text-ink">
@@ -649,7 +649,7 @@ function AgentCard({ locale, onOpenLink }: { locale: Locale; onOpenLink: (href: 
         </Button>
       </div>
       <p className="mt-3 text-xs text-ink-3">{t("Lời dặn không chứa khoá API. Anh tự thêm khoá trong cài đặt của agent.")}</p>
-      <div className="mt-4 border-t border-line pt-3">
+      <div className="mt-4 border-t border-sine pt-3">
         <h3 className="text-xs font-medium text-ink-3">{t("Agent hỗ trợ skill")}</h3>
         <p className="mt-1 text-sm leading-relaxed text-ink-2">{withSkills.map((a) => a.name).join(" · ")}</p>
         <button type="button" onClick={() => onOpenLink("/docs/agent-skill")} className="mt-2 text-sm font-medium text-accent-ink hover:underline">

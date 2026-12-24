@@ -5,6 +5,8 @@ import type { Catalog } from "../../index";
 
 export default {
   // 越南语借用英文词，中文需单独译出。
+  "Free plan": "免费计划",
+  "API & agent": "API 与智能体",
   "Studio": "工作室",
   "Proxy": "代理",
   "Prompt": "提示词",

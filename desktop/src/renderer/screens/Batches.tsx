@@ -62,8 +62,8 @@ export function BatchList() {
             const done = c.completed;
             return (
               <li key={b.id}>
-                <div className="glass-card flex items-center gap-4 rounded-lg p-4">
-                  <button type="button" onClick={() => navigate(`/batch/${b.id}`)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+                <div className="glass-card flex items-center gap-4 rounded-sg p-4">
+                  <button type="button" onClick={() => navigate(`/batch/${b.id}`)} className="flex min-w-0 flex-1 items-center gap-4 text-start">
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-surface text-ink-2 shadow-sm">
                       <Layers className="size-5" aria-hidden />
                     </span>
@@ -217,7 +217,7 @@ export function BatchEditor({ draft }: { draft?: Batch }) {
       </SectionTitle>
       <div className="mt-5 grid min-h-0 flex-1 grid-cols-[minmax(320px,380px)_1fr] gap-4 pb-5">
         <div className="scroll-area flex flex-col gap-4">
-          <div className="glass-card flex flex-col gap-3 rounded-lg p-4">
+          <div className="glass-card flex flex-col gap-3 rounded-sg p-4">
             <label className="text-sm font-medium text-ink" htmlFor="batch-name">
               {t("Tên lô")}
             </label>
@@ -229,7 +229,7 @@ export function BatchEditor({ draft }: { draft?: Batch }) {
               onChange={(k) => setSettings((s) => ({ ...s, kind: k }))}
               options={[
                 { value: "image", label: t("Ảnh"), icon: <ImageIcon className="size-4" />, disabled: !!unsupported("image", settings.mode) },
-                { value: "video", label: "Video", icon: <Play className="size-4" />, disabled: !!unsupported("video", settings.mode) },
+                { value: "video", label: t("Video"), icon: <Play className="size-4" />, disabled: !!unsupported("video", settings.mode) },
               ]}
             />
             <Segmented
@@ -259,7 +259,7 @@ export function BatchEditor({ draft }: { draft?: Batch }) {
             </div>
             <p className="text-xs text-ink-2">{t("Đổi mặc định sẽ áp cho lần đọc danh sách tiếp theo. Tối đa {BATCH_MAX_JOBS} lượt mỗi lô.", { BATCH_MAX_JOBS: formatNumber(BATCH_MAX_JOBS) })}</p>
           </div>
-          <div className="glass-card flex flex-col gap-3 rounded-lg p-4">
+          <div className="glass-card flex flex-col gap-3 rounded-sg p-4">
             <div className="flex items-center justify-between">
               <label htmlFor="batch-text" className="text-sm font-medium text-ink">
                 {t("Danh sách prompt")}
@@ -274,7 +274,7 @@ export function BatchEditor({ draft }: { draft?: Batch }) {
               onChange={(e) => setText(e.target.value)}
               placeholder={t("Mỗi dòng một prompt.\nDòng bắt đầu bằng # là ghi chú.")}
               rows={9}
-              className="w-full resize-none rounded-[12px] border border-line-strong bg-surface p-3 font-mono text-sm text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="w-full resize-none rounded-[12px] border border-sine-strong bg-surface p-3 font-mono text-sm text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
             {garbled && (
               <p className="flex items-start gap-2 text-sm text-attention-ink" role="alert">
@@ -296,7 +296,7 @@ export function BatchEditor({ draft }: { draft?: Batch }) {
             </div>
           </div>
         </div>
-        <div className="glass-card flex min-h-0 flex-col overflow-hidden rounded-lg">
+        <div className="glass-card flex min-h-0 flex-col overflow-hidden rounded-sg">
           {summary.batchError && (
             <div className="flex items-center gap-2 bg-danger-soft px-4 py-2 text-sm text-ink" role="alert">
               <AlertTriangle className="size-4 text-danger-ink" /> {t(summary.batchError)}
@@ -310,7 +310,7 @@ export function BatchEditor({ draft }: { draft?: Batch }) {
         </div>
       </div>
       {dragging && (
-        <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-lg border-2 border-dashed border-accent bg-accent-soft">
+        <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-sg border-2 border-dashed border-accent bg-accent-soft">
           <div className="glass-strong rounded-md px-5 py-3 text-base font-medium text-ink">{t("Thả tệp .txt hoặc .csv")}</div>
         </div>
       )}
@@ -329,7 +329,7 @@ function RowsTable({ rows, onRemove }: { rows: BatchRow[]; onRemove: (line: numb
   const v = useVirtualizer({ count: rows.length, getScrollElement: () => parent.current, estimateSize: () => 52, overscan: 10 });
   return (
     <>
-      <div className="grid h-10 shrink-0 grid-cols-[56px_1fr_90px_110px_60px_40px] items-center border-b border-line px-3 text-xs font-medium text-ink-2">
+      <div className="grid h-10 shrink-0 grid-cols-[56px_1fr_90px_110px_60px_40px] items-center border-b border-sine px-3 text-xs font-medium text-ink-2">
         <span>{t("Dòng")}</span>
         <span>{t("Prompt")}</span>
         <span>{t("Loại")}</span>
@@ -342,9 +342,9 @@ function RowsTable({ rows, onRemove }: { rows: BatchRow[]; onRemove: (line: numb
           {v.getVirtualItems().map((vi) => {
             const r = rows[vi.index];
             return (
-              <div key={r.line} className={cx("absolute inset-x-0 grid grid-cols-[56px_1fr_90px_110px_60px_40px] items-center border-b border-line px-3", r.error && "bg-danger-soft")} style={{ top: vi.start, height: 52 }}>
+              <div key={r.line} className={cx("absolute inset-x-0 grid grid-cols-[56px_1fr_90px_110px_60px_40px] items-center border-b border-sine px-3", r.error && "bg-danger-soft")} style={{ top: vi.start, height: 52 }}>
                 <span className="font-mono text-xs text-ink-2">#{r.line}</span>
-                <span className="min-w-0 pr-3">
+                <span className="min-w-0 pe-3">
                   <span className="block truncate text-sm text-ink" title={r.prompt}>
                     {r.prompt || <em className="text-ink-3">{t("(trống)")}</em>}
                   </span>
@@ -356,7 +356,7 @@ function RowsTable({ rows, onRemove }: { rows: BatchRow[]; onRemove: (line: numb
                     </span>
                   ) : null}
                 </span>
-                <span className="text-sm text-ink-2">{r.kind === "image" ? t("Ảnh") : "Video"}</span>
+                <span className="text-sm text-ink-2">{r.kind === "image" ? t("Ảnh") : t("Video")}</span>
                 <span className="text-sm text-ink-2">{r.mode === "text" ? t("Từ chữ") : t("Từ ảnh")}</span>
                 <span className="text-sm text-ink-2">{t("×{repeat}", { repeat: r.repeat })}</span>
                 <IconButton label={t("Bỏ dòng {line}", { line: r.line })} size="sm" onClick={() => onRemove(r.line)}>
@@ -453,13 +453,13 @@ export function BatchRun({ batch }: { batch: Batch }) {
           <CheckCircle2 className="size-4 text-ok-ink" />{" "}{t("Lô đã kết thúc. Kết quả nằm trong thư viện, nhóm theo tên lô.")}
         </div>
       )}
-      <div className="glass-card mb-5 mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
-        <div className="grid h-10 shrink-0 grid-cols-[56px_1fr_150px_130px_90px_64px] items-center border-b border-line px-3 text-xs font-medium text-ink-2">
+      <div className="glass-card mb-5 mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-sg">
+        <div className="grid h-10 shrink-0 grid-cols-[56px_1fr_150px_130px_90px_64px] items-center border-b border-sine px-3 text-xs font-medium text-ink-2">
           <span>#</span>
           <span>{t("Prompt")}</span>
           <span>{t("Trạng thái")}</span>
           <span>{t("Tài khoản")}</span>
-          <span className="text-right">{t("Thời gian")}</span>
+          <span className="text-end">{t("Thời gian")}</span>
           <span />
         </div>
         <div ref={parent} className="scroll-area min-h-0 flex-1">
@@ -472,9 +472,9 @@ export function BatchRun({ batch }: { batch: Batch }) {
               const elapsed = j.startedAt ? (j.completedAt ?? now) - j.startedAt : null;
               const a0 = j.assets[0];
               return (
-                <button key={j.id} type="button" onClick={() => setState({ detailJobId: j.id })} className="absolute inset-x-0 grid grid-cols-[56px_1fr_150px_130px_90px_64px] items-center border-b border-line px-3 text-left hover:bg-surface/70" style={{ top: vi.start, height: 60 }}>
+                <button key={j.id} type="button" onClick={() => setState({ detailJobId: j.id })} className="absolute inset-x-0 grid grid-cols-[56px_1fr_150px_130px_90px_64px] items-center border-b border-sine px-3 text-start hover:bg-surface/70" style={{ top: vi.start, height: 60 }}>
                   <span className="font-mono text-xs text-ink-2">{vi.index + 1}</span>
-                  <span className="min-w-0 truncate pr-3 text-sm text-ink" title={j.prompt}>
+                  <span className="min-w-0 truncate pe-3 text-sm text-ink" title={j.prompt}>
                     {j.prompt}
                   </span>
                   <span className="flex flex-col items-start gap-0.5">
@@ -485,7 +485,7 @@ export function BatchRun({ batch }: { batch: Batch }) {
                     {acc && <Avatar account={acc} size={22} showStatus={false} />}
                     <span className="truncate">{acc?.alias ?? "—"}</span>
                   </span>
-                  <span className="text-right font-mono text-xs text-ink-2">{elapsed !== null ? formatElapsed(elapsed) : "—"}</span>
+                  <span className="text-end font-mono text-xs text-ink-2">{elapsed !== null ? formatElapsed(elapsed) : "—"}</span>
                   <span className="flex justify-end">{a0 ? <img src={thumbUrl(a0.id)} alt="" className="size-10 rounded-[8px] object-cover ring-1 ring-line" loading="lazy" /> : j.state === "failed" ? <AlertTriangle className="size-4 text-danger-ink" aria-label={t("Lỗi")} /> : null}</span>
                 </button>
               );

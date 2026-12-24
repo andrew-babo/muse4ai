@@ -13,6 +13,13 @@ import sharedJa from "./ja/shared";
 import staffUiJa from "./ja/staffUi";
 import uiJa from "./ja/ui";
 import updatesJa from "./ja/updates";
+import apiAr from "./ar/api";
+import employeeAr from "./ar/employee";
+import mainAr from "./ar/main";
+import sharedAr from "./ar/shared";
+import staffUiAr from "./ar/staffUi";
+import uiAr from "./ar/ui";
+import updatesAr from "./ar/updates";
 import apiZh from "./zh/api";
 import employeeZh from "./zh/employee";
 import mainZh from "./zh/main";
@@ -21,7 +28,7 @@ import staffUiZh from "./zh/staffUi";
 import uiZh from "./zh/ui";
 import updatesZh from "./zh/updates";
 
-// English, Simplified Chinese and Japanese for every Vietnamese UI text, split by where the text lives (renderer, main
+// English, Simplified Chinese, Japanese and Arabic for every Vietnamese UI text, split by where the text lives (renderer, main
 // process, shared rules, agent API). A key may appear in more than one part only with the same translation
 // (checked by test/i18n-catalog.test.ts).
 export const CATALOG_PARTS: Record<string, Catalog> = { shared, main, api, ui, updates, employee, staffUi };
@@ -55,3 +62,13 @@ export const CATALOG_JA_PARTS: Record<string, Catalog> = {
   staffUi: staffUiJa,
 };
 export const CATALOG_JA: Catalog = Object.assign(Object.create(null) as Catalog, sharedJa, mainJa, apiJa, uiJa, updatesJa, employeeJa, staffUiJa);
+export const CATALOG_AR_PARTS: Record<string, Catalog> = {
+  shared: sharedAr,
+  main: mainAr,
+  api: apiAr,
+  ui: uiAr,
+  updates: updatesAr,
+  employee: employeeAr,
+  staffUi: staffUiAr,
+};
+export const CATALOG_AR: Catalog = Object.assign(Object.create(null) as Catalog, sharedAr, mainAr, apiAr, uiAr, updatesAr, employeeAr, staffUiAr);

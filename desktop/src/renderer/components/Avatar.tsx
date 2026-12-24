@@ -31,7 +31,7 @@ export function Avatar({ account, size = 40, showStatus = true, className }: { a
       </span>
       {badge && account.state !== "busy" && (
         <span
-          className={cx("absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full border-2 border-surface", TONE_CLASS[st.tone].dot)}
+          className={cx("absolute -bottom-0.5 -end-0.5 flex items-center justify-center rounded-full border-2 border-surface", TONE_CLASS[st.tone].dot)}
           style={{ width: account.state === "ready" ? Math.max(10, b * 0.7) : b, height: account.state === "ready" ? Math.max(10, b * 0.7) : b }}
           aria-hidden
         >

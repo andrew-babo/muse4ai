@@ -20,7 +20,7 @@ import * as WORKFORCE_COPY from "./workforce";
  */
 
 function isL(v: unknown): v is L<unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v) && ["en,vi", "en,vi,zh", "en,ja,vi", "en,ja,vi,zh"].includes(Object.keys(v).sort().join(","));
+  return typeof v === "object" && v !== null && !Array.isArray(v) && ["en,vi", "en,vi,zh", "en,ja,vi", "en,ja,vi,zh", "ar,en,vi", "ar,en,vi,zh", "ar,en,ja,vi", "ar,en,ja,vi,zh"].includes(Object.keys(v).sort().join(","));
 }
 
 /** AC-CNT-01: every L value has non-empty en and vi. */

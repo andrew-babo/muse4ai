@@ -152,7 +152,7 @@ export function staleInstallers(files: string[], current: string): string[] {
  * Arguments for the in-app "Cài và mở lại" (AC-UPD-06): Inno Setup runs silently (progress window only) in the app's
  * language, installs into the folder this app runs from and reopens the new version afterwards.
  */
-export function installerArgs(lang: "en" | "vi" | "zh" | "ja", installRoot: string): string[] {
+export function installerArgs(lang: "en" | "vi" | "zh" | "ja" | "ar", installRoot: string): string[] {
   const root = installRoot.replace(/[\\/]+$/, "");
   if (!root || /["\r\n]/.test(root)) throw new Error("invalid install folder");
   return ["/SILENT", "/NORESTART", "/SP-", `/LANG=${lang}`, `/INSTALLROOT=${root}`, "/RELAUNCH=1"];

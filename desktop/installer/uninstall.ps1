@@ -4,7 +4,7 @@
   -RemoveData: also removes app data (%APPDATA%\MuseStudio, %LOCALAPPDATA%\MuseStudio) but NEVER the image/video library.
   -Gui: the window Windows Settings › Apps opens (bilingual): keep or remove data, or go back to the kept previous
         version instead; asks a running app to quit the normal way first.
-  Messages follow -Lang en|vi|zh|ja; without it, the app's saved language (ui-locale), else English.
+  Messages follow -Lang en|vi|zh|ja|ar; without it, the app's saved language (ui-locale), else English.
   Only things that point into this install folder are touched (shortcuts, the start-with-Windows entry, its Apps entry,
   and — Build 4.0 — this folder's own `muse4ai` command-line entry on the user's PATH).
 
@@ -15,7 +15,7 @@
 param(
   [switch]$RemoveData,
   [switch]$Gui,
-  [ValidateSet('', 'en', 'vi', 'zh', 'ja')]
+  [ValidateSet('', 'en', 'vi', 'zh', 'ja', 'ar')]
   [string]$Lang = '',
   [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Programs\Muse4AI'),
   # Isolated lab only: the data folder of a test install (same layout as MUSE4AI_DATA).
@@ -50,10 +50,10 @@ $canRemoveData = [bool]$LabData -or ($InstallRoot -ieq $defaultRoot)
 if (-not $Lang) {
   $localeFile = Join-Path $roamingDir 'ui-locale'
   $saved = if (Test-Path $localeFile) { try { (Get-Content $localeFile -Raw -ErrorAction Stop).Trim() } catch { '' } } else { '' }
-  $Lang = if ($saved -in @('vi', 'zh', 'ja')) { $saved } else { 'en' }
+  $Lang = if ($saved -in @('vi', 'zh', 'ja', 'ar')) { $saved } else { 'en' }
 }
-function T([string]$en, [string]$vi, [string]$zh, [string]$ja) {
-  switch ($Lang) { 'vi' { return $vi }; 'zh' { return $zh }; 'ja' { return $ja }; default { return $en } }
+function T([string]$en, [string]$vi, [string]$zh, [string]$ja, [string]$ar) {
+  switch ($Lang) { 'vi' { return $vi }; 'zh' { return $zh }; 'ja' { return $ja }; 'ar' { return $ar }; default { return $en } }
 }
 function Say([string]$msg, [string]$color = 'Gray') { Write-Host $msg -ForegroundColor $color }
 
@@ -63,7 +63,7 @@ if ($Gui) {
   [System.Windows.Forms.Application]::EnableVisualStyles()
 }
 function Show-Message([string]$text, [string]$icon = 'Information') {
-  if ($Gui) { [void][System.Windows.Forms.MessageBox]::Show($text, (T 'Uninstall Muse4AI' 'Gỡ Muse4AI' '卸载 Muse4AI' 'Muse4AIをアンインストール'), 'OK', $icon) }
+  if ($Gui) { [void][System.Windows.Forms.MessageBox]::Show($text, (T 'Uninstall Muse4AI' 'Gỡ Muse4AI' '卸载 Muse4AI' 'Muse4AIをアンインストール' 'إلغاء تثبيت Muse4AI'), 'OK', $icon) }
 }
 function Stop-With([string]$msg) {
   if ($Gui) { Show-Message $msg 'Warning' } else { Say $msg 'Red' }
@@ -173,7 +173,7 @@ $rollbackTo = $null
 if ($Gui) {
   $rollbackTo = Get-RollbackTarget
   $form = New-Object System.Windows.Forms.Form
-  $form.Text = T 'Uninstall Muse4AI' 'Gỡ Muse4AI' '卸载 Muse4AI' 'Muse4AIをアンインストール'
+  $form.Text = T 'Uninstall Muse4AI' 'Gỡ Muse4AI' '卸载 Muse4AI' 'Muse4AIをアンインストール' 'إلغاء تثبيت Muse4AI'
   $form.FormBorderStyle = 'FixedDialog'
   $form.MaximizeBox = $false
   $form.MinimizeBox = $false
@@ -188,7 +188,7 @@ if ($Gui) {
 
   $y = 20
   $title = New-Object System.Windows.Forms.Label
-  $title.Text = T 'Remove Muse4AI from this computer?' 'Gỡ Muse4AI khỏi máy này?' '要从这台电脑卸载 Muse4AI 吗？' 'このコンピューターからMuse4AIをアンインストールしますか？'
+  $title.Text = T 'Remove Muse4AI from this computer?' 'Gỡ Muse4AI khỏi máy này?' '要从这台电脑卸载 Muse4AI 吗？' 'このコンピューターからMuse4AIをアンインストールしますか？' 'إزالة Muse4AI من هذا الحاسوب؟'
   $title.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 12)
   $title.AutoSize = $true
   $title.Location = New-Object System.Drawing.Point(20, $y)
@@ -196,7 +196,7 @@ if ($Gui) {
   $y += 36
 
   $body = New-Object System.Windows.Forms.Label
-  $body.Text = T 'The program and its shortcuts are removed. Images and videos in your library are always kept.' 'Chương trình và lối tắt sẽ được gỡ. Ảnh và video trong thư viện của bạn luôn được giữ nguyên.' '程序及其快捷方式将被删除。素材库中的图片和视频始终保留。' 'プログラムとショートカットを削除します。ライブラリの画像と動画は常に保持されます。'
+  $body.Text = T 'The program and its shortcuts are removed. Images and videos in your library are always kept.' 'Chương trình và lối tắt sẽ được gỡ. Ảnh và video trong thư viện của bạn luôn được giữ nguyên.' '程序及其快捷方式将被删除。素材库中的图片和视频始终保留。' 'プログラムとショートカットを削除します。ライブラリの画像と動画は常に保持されます。' 'سيُزال البرنامج واختصاراته. الصور ومقاطع الفيديو في مكتبتك تُحفظ دائمًا.'
   $body.MaximumSize = New-Object System.Drawing.Size(428, 0)
   $body.AutoSize = $true
   $body.Location = New-Object System.Drawing.Point(20, $y)
@@ -204,7 +204,7 @@ if ($Gui) {
   $y += $body.PreferredHeight + 16
 
   $check = New-Object System.Windows.Forms.CheckBox
-  $check.Text = T 'Also delete accounts, proxies, settings and sign-ins saved on this computer' 'Xoá luôn tài khoản, proxy, cài đặt và phiên đăng nhập lưu trên máy này' '同时删除保存在这台电脑上的账号、代理、设置和登录信息' 'このコンピューターに保存されたアカウント、プロキシ、設定、サインイン情報も削除する'
+  $check.Text = T 'Also delete accounts, proxies, settings and sign-ins saved on this computer' 'Xoá luôn tài khoản, proxy, cài đặt và phiên đăng nhập lưu trên máy này' '同时删除保存在这台电脑上的账号、代理、设置和登录信息' 'このコンピューターに保存されたアカウント、プロキシ、設定、サインイン情報も削除する' 'احذف أيضًا الحسابات والوسطاء والإعدادات وبيانات تسجيل الدخول المحفوظة على هذا الحاسوب'
   # A CheckBox never wraps with AutoSize: measure the wrapped text and give it that height (text beside the box).
   $wrap = [System.Windows.Forms.TextRenderer]::MeasureText($check.Text, $form.Font, (New-Object System.Drawing.Size(404, 0)), [System.Windows.Forms.TextFormatFlags]::WordBreak)
   $check.AutoSize = $false
@@ -219,7 +219,7 @@ if ($Gui) {
   if ($rollbackTo) {
     $link = New-Object System.Windows.Forms.LinkLabel
     # After going back, the version kept on disk is the newer one: "switch to" it, never "go back to" it.
-    $linkText = if (Test-NewerVersion $rollbackTo $current) { T 'Or switch to version {0} instead (keeps everything)' 'Hoặc thay vào đó, chuyển sang bản {0} (giữ nguyên mọi thứ)' '或者改用版本 {0}（保留所有内容）' '代わりにバージョン{0}へ切り替える（すべて保持）' } else { T 'Or go back to version {0} instead (keeps everything)' 'Hoặc thay vào đó, quay lại bản {0} (giữ nguyên mọi thứ)' '或者回退到版本 {0}（保留所有内容）' '代わりにバージョン{0}へ戻す（すべて保持）' }
+    $linkText = if (Test-NewerVersion $rollbackTo $current) { T 'Or switch to version {0} instead (keeps everything)' 'Hoặc thay vào đó, chuyển sang bản {0} (giữ nguyên mọi thứ)' '或者改用版本 {0}（保留所有内容）' '代わりにバージョン{0}へ切り替える（すべて保持）' 'أو بدّل بدلًا من ذلك إلى النسخة {0} (يحفظ كل شيء)' } else { T 'Or go back to version {0} instead (keeps everything)' 'Hoặc thay vào đó, quay lại bản {0} (giữ nguyên mọi thứ)' '或者回退到版本 {0}（保留所有内容）' '代わりにバージョン{0}へ戻す（すべて保持）' 'أو ارجع بدلًا من ذلك إلى النسخة {0} (يحفظ كل شيء)' }
     $link.Text = $linkText -f $rollbackTo
     $link.AutoSize = $true
     $link.Location = New-Object System.Drawing.Point(20, $y)
@@ -231,13 +231,13 @@ if ($Gui) {
 
   $y += 8
   $cancel = New-Object System.Windows.Forms.Button
-  $cancel.Text = T 'Cancel' 'Huỷ' '取消' 'キャンセル'
+  $cancel.Text = T 'Cancel' 'Huỷ' '取消' 'キャンセル' 'إلغاء'
   $cancel.Size = New-Object System.Drawing.Size(104, 32)
   $cancel.Location = New-Object System.Drawing.Point(344, $y)
   $cancel.DialogResult = 'Cancel'
   $form.Controls.Add($cancel)
   $ok = New-Object System.Windows.Forms.Button
-  $ok.Text = T 'Uninstall' 'Gỡ cài đặt' '卸载' 'アンインストール'
+  $ok.Text = T 'Uninstall' 'Gỡ cài đặt' '卸载' 'アンインストール' 'إلغاء التثبيت'
   $ok.Size = New-Object System.Drawing.Size(120, 32)
   $ok.Location = New-Object System.Drawing.Point(214, $y)
   $ok.DialogResult = 'OK'
@@ -249,7 +249,7 @@ if ($Gui) {
   $answer = $form.ShowDialog()
   if ($form.Tag -eq 'rollback' -and $rollbackTo) {
     $installer = Join-Path $PSScriptRoot 'install.ps1'
-    if (-not (Test-Path $installer)) { Stop-With (T 'The rollback tool is missing; reinstall Muse4AI from the website.' 'Thiếu công cụ quay lại bản trước; hãy cài lại Muse4AI từ website.' '缺少回退工具；请从网站重新安装 Muse4AI。' 'ロールバックツールがありません。ウェブサイトからMuse4AIを再インストールしてください。') }
+    if (-not (Test-Path $installer)) { Stop-With (T 'The rollback tool is missing; reinstall Muse4AI from the website.' 'Thiếu công cụ quay lại bản trước; hãy cài lại Muse4AI từ website.' '缺少回退工具；请从网站重新安装 Muse4AI。' 'ロールバックツールがありません。ウェブサイトからMuse4AIを再インストールしてください。' 'أداة الرجوع إلى النسخة السابقة مفقودة؛ أعد تثبيت Muse4AI من الموقع.') }
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$installer`"", '-Rollback', '-Target', $rollbackTo, '-CloseRunning', '-Gui', '-InstallRoot', "`"$InstallRoot`"", '-Lang', $Lang)
     $p = Start-Process -FilePath $ps -ArgumentList $argList -PassThru -WindowStyle Hidden
@@ -260,13 +260,13 @@ if ($Gui) {
   $RemoveData = $canRemoveData -and $check.Checked
 }
 
-if ($RemoveData -and -not $canRemoveData) { Stop-With (T 'Data can only be removed for the standard install folder.' 'Chỉ xoá dữ liệu được khi gỡ bản cài ở thư mục chuẩn.' '只有标准安装文件夹中的应用数据可以删除。' 'データを削除できるのは、標準のフォルダーにインストールした場合だけです。') }
+if ($RemoveData -and -not $canRemoveData) { Stop-With (T 'Data can only be removed for the standard install folder.' 'Chỉ xoá dữ liệu được khi gỡ bản cài ở thư mục chuẩn.' '只有标准安装文件夹中的应用数据可以删除。' 'データを削除できるのは、標準のフォルダーにインストールした場合だけです。' 'لا يمكن حذف البيانات إلا عند التثبيت في المجلد القياسي.') }
 
 # ---------------------------------------------------------------------------------------------- close a running app
 $busy = $null
 if ($Gui) {
   $busy = New-Object System.Windows.Forms.Form
-  $busy.Text = T 'Uninstall Muse4AI' 'Gỡ Muse4AI' '卸载 Muse4AI' 'Muse4AIをアンインストール'
+  $busy.Text = T 'Uninstall Muse4AI' 'Gỡ Muse4AI' '卸载 Muse4AI' 'Muse4AIをアンインストール' 'إلغاء تثبيت Muse4AI'
   $busy.FormBorderStyle = 'FixedDialog'
   $busy.ControlBox = $false
   $busy.StartPosition = 'CenterScreen'
@@ -289,9 +289,9 @@ function Set-Busy([string]$text) {
 }
 
 if ((Get-RunningApps).Count) {
-  if (-not $Gui) { Say (T 'Quit Muse4AI first (right-click the tray icon → Quit).' 'Hãy thoát Muse4AI trước (chuột phải biểu tượng dưới khay → Thoát).' '请先退出 Muse4AI（右键点击托盘图标 → 退出）。' '先にMuse4AIを終了してください（トレイアイコンを右クリック → 終了）。') 'Red'; exit 1 }
+  if (-not $Gui) { Say (T 'Quit Muse4AI first (right-click the tray icon → Quit).' 'Hãy thoát Muse4AI trước (chuột phải biểu tượng dưới khay → Thoát).' '请先退出 Muse4AI（右键点击托盘图标 → 退出）。' '先にMuse4AIを終了してください（トレイアイコンを右クリック → 終了）。' 'أنهِ Muse4AI أولًا (انقر بزر الفأرة الأيمن على أيقونة علبة النظام ← إنهاء).') 'Red'; exit 1 }
   # AC-UNI-04: ask it to quit the normal way (same as tray → Quit; it asks the user when jobs are running).
-  Set-Busy (T 'Closing Muse4AI…' 'Đang đóng Muse4AI…' '正在关闭 Muse4AI…' 'Muse4AIを終了しています…')
+  Set-Busy (T 'Closing Muse4AI…' 'Đang đóng Muse4AI…' '正在关闭 Muse4AI…' 'Muse4AIを終了しています…' 'جارٍ إغلاق Muse4AI…')
   if ($exe -and (Test-Path $exe)) { try { Start-Process -FilePath $exe -ArgumentList '--quit' -WindowStyle Hidden } catch {} }
   $deadline = (Get-Date).AddSeconds(45)
   while ((Get-RunningApps).Count -and (Get-Date) -lt $deadline) {
@@ -301,10 +301,10 @@ if ((Get-RunningApps).Count) {
   Start-Sleep -Seconds 1
   if ((Get-RunningApps).Count) {
     if ($busy) { $busy.Close() }
-    Stop-With (T 'Muse4AI is still open (it may be asking about running jobs). Answer it or quit it from the tray, then uninstall again. Nothing was changed.' 'Muse4AI vẫn đang mở (có thể đang hỏi về các lượt đang chạy). Hãy trả lời hoặc thoát app từ khay, rồi gỡ lại. Chưa có gì bị thay đổi.' 'Muse4AI 仍在运行（可能正在询问正在进行的任务）。请先回应提示或从托盘退出，然后再卸载。尚未更改任何内容。' 'Muse4AIはまだ開いています（実行中のタスクについて確認している可能性があります）。確認に応答するかトレイから終了し、その後もう一度アンインストールしてください。何も変更されていません。')
+    Stop-With (T 'Muse4AI is still open (it may be asking about running jobs). Answer it or quit it from the tray, then uninstall again. Nothing was changed.' 'Muse4AI vẫn đang mở (có thể đang hỏi về các lượt đang chạy). Hãy trả lời hoặc thoát app từ khay, rồi gỡ lại. Chưa có gì bị thay đổi.' 'Muse4AI 仍在运行（可能正在询问正在进行的任务）。请先回应提示或从托盘退出，然后再卸载。尚未更改任何内容。' 'Muse4AIはまだ開いています（実行中のタスクについて確認している可能性があります）。確認に応答するかトレイから終了し、その後もう一度アンインストールしてください。何も変更されていません。' 'ما يزال Muse4AI مفتوحًا (قد يكون يسأل عن مهام قيد التشغيل). أجب عنه أو أنهِه من علبة النظام، ثم ألغِ التثبيت مرة أخرى. لم يتغيّر أي شيء.')
   }
 }
-Set-Busy (T 'Removing Muse4AI…' 'Đang gỡ Muse4AI…' '正在卸载 Muse4AI…' 'Muse4AIをアンインストールしています…')
+Set-Busy (T 'Removing Muse4AI…' 'Đang gỡ Muse4AI…' '正在卸载 Muse4AI…' 'Muse4AIをアンインストールしています…' 'جارٍ إزالة Muse4AI…')
 
 # A crash can leave the app's own HTTPS (Caddy) or tunnel (cloudflared) helper running. Stop only copies in the app's
 # own bin folder, and only when no Muse4AI runs anywhere (another install may be using them).
@@ -313,7 +313,7 @@ $anyApp = @(Get-CimInstance -ClassName Win32_Process -Filter "Name='Muse4AI.exe'
 if (-not $anyApp) {
   Get-Process -ErrorAction SilentlyContinue |
     Where-Object { ($_.Name -like 'caddy*' -or $_.Name -like 'cloudflared*') -and $_.Path -and $_.Path.StartsWith($helperBin + '\', [StringComparison]::OrdinalIgnoreCase) } |
-    ForEach-Object { try { Stop-Process -Id $_.Id -Force -ErrorAction Stop; Say ((T 'Stopped a leftover helper of the app: {0}' 'Đã dừng chương trình phụ còn sót của app: {0}' '已停止残留的应用辅助进程：{0}' '残っていたアプリの補助プロセスを停止しました：{0}') -f $_.Name) 'Gray' } catch {} }
+    ForEach-Object { try { Stop-Process -Id $_.Id -Force -ErrorAction Stop; Say ((T 'Stopped a leftover helper of the app: {0}' 'Đã dừng chương trình phụ còn sót của app: {0}' '已停止残留的应用辅助进程：{0}' '残っていたアプリの補助プロセスを停止しました：{0}' 'تم إيقاف عملية مساعدة متبقية للتطبيق: {0}') -f $_.Name) 'Gray' } catch {} }
 }
 
 # Shortcuts whose target is inside this install folder (never a shortcut of another copy).
@@ -348,29 +348,29 @@ if (Test-Path $InstallRoot) {
 }
 if ($failed) {
   if ($busy) { $busy.Close() }
-  Stop-With ((T 'Some files could not be removed: {0}. Close Muse4AI and try again.' 'Không xoá được một số tệp: {0}. Hãy đóng Muse4AI rồi thử lại.' '部分文件无法删除：{0}。请关闭 Muse4AI 后重试。' '一部のファイルを削除できませんでした：{0}。Muse4AIを終了してからもう一度お試しください。') -f $failed)
+  Stop-With ((T 'Some files could not be removed: {0}. Close Muse4AI and try again.' 'Không xoá được một số tệp: {0}. Hãy đóng Muse4AI rồi thử lại.' '部分文件无法删除：{0}。请关闭 Muse4AI 后重试。' '一部のファイルを削除できませんでした：{0}。Muse4AIを終了してからもう一度お試しください。' 'تعذّرت إزالة بعض الملفات: {0}. أغلق Muse4AI وحاول مرة أخرى.') -f $failed)
 }
-try { Unregister-CliPath } catch { Say ((T 'Could not take the muse4ai command off PATH: {0} (skipped).' 'Chưa gỡ được lệnh muse4ai khỏi PATH: {0} (bỏ qua).' '未能从 PATH 中移除 muse4ai 命令：{0}（已跳过）。' 'PATHからmuse4aiコマンドを削除できませんでした：{0}（スキップしました）。') -f $_.Exception.Message) 'Yellow' }
+try { Unregister-CliPath } catch { Say ((T 'Could not take the muse4ai command off PATH: {0} (skipped).' 'Chưa gỡ được lệnh muse4ai khỏi PATH: {0} (bỏ qua).' '未能从 PATH 中移除 muse4ai 命令：{0}（已跳过）。' 'PATHからmuse4aiコマンドを削除できませんでした：{0}（スキップしました）。' 'تعذّرت إزالة أمر muse4ai من PATH: {0} (تم التخطي).') -f $_.Exception.Message) 'Yellow' }
 # Its Windows Settings › Apps entry, only when that entry belongs to this install folder.
 $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$(Get-UninstallKeyName)"
 try {
   $loc = (Get-ItemProperty -Path $key -Name 'InstallLocation' -ErrorAction Stop).InstallLocation
   if ($loc.TrimEnd('\') -ieq $InstallRoot) { Remove-Item -Path $key -Recurse -Force }
 } catch {}
-Say (T 'Muse4AI has been uninstalled.' 'Đã gỡ Muse4AI.' 'Muse4AI 已卸载。' 'Muse4AIをアンインストールしました。') 'Green'
+Say (T 'Muse4AI has been uninstalled.' 'Đã gỡ Muse4AI.' 'Muse4AI 已卸载。' 'Muse4AIをアンインストールしました。' 'تم إلغاء تثبيت Muse4AI.') 'Green'
 
 $dataNote = ''
 if ($RemoveData) {
   # The library folder is never inside these two folders (default: Pictures\Muse4AI), so it stays untouched.
   foreach ($d in @($roamingDir, $localDir)) {
-    if (Test-Path $d) { try { Remove-Item -Recurse -Force $d } catch { Say ((T 'Could not remove {0} (skipped).' 'Không xoá được {0} (bỏ qua).' '无法删除 {0}（已跳过）。' '{0}を削除できませんでした（スキップしました）。') -f $d) 'Yellow' } }
+    if (Test-Path $d) { try { Remove-Item -Recurse -Force $d } catch { Say ((T 'Could not remove {0} (skipped).' 'Không xoá được {0} (bỏ qua).' '无法删除 {0}（已跳过）。' '{0}を削除できませんでした（スキップしました）。' 'تعذّرت إزالة {0} (تم التخطي).') -f $d) 'Yellow' } }
   }
-  $dataNote = T 'App data was removed. The image/video library folder is kept.' 'Đã xoá dữ liệu app. Thư mục thư viện ảnh/video vẫn giữ nguyên.' '应用数据已删除。图片和视频素材库文件夹仍然保留。' 'アプリのデータを削除しました。画像・動画のライブラリフォルダーは保持されています。'
+  $dataNote = T 'App data was removed. The image/video library folder is kept.' 'Đã xoá dữ liệu app. Thư mục thư viện ảnh/video vẫn giữ nguyên.' '应用数据已删除。图片和视频素材库文件夹仍然保留。' 'アプリのデータを削除しました。画像・動画のライブラリフォルダーは保持されています。' 'حُذفت بيانات التطبيق. ومجلد مكتبة الصور والفيديو محفوظ.'
   Say $dataNote 'Green'
 } else {
-  $dataNote = T 'Your accounts and settings are kept for a later reinstall, and the library is untouched.' 'Tài khoản và cài đặt vẫn được giữ để dùng lại khi cài lại; thư viện không bị đụng tới.' '你的账号和设置已保留，重新安装后可继续使用；素材库未被更改。' '再インストール時に使えるようアカウントと設定を保持しました。ライブラリは変更されていません。'
+  $dataNote = T 'Your accounts and settings are kept for a later reinstall, and the library is untouched.' 'Tài khoản và cài đặt vẫn được giữ để dùng lại khi cài lại; thư viện không bị đụng tới.' '你的账号和设置已保留，重新安装后可继续使用；素材库未被更改。' '再インストール時に使えるようアカウントと設定を保持しました。ライブラリは変更されていません。' 'حساباتك وإعداداتك محفوظة لإعادة تثبيت لاحقة، والمكتبة لم تُمسّ.'
   Say $dataNote 'Gray'
 }
 if ($busy) { $busy.Close() }
-Show-Message ("{0}`n`n{1}" -f (T 'Muse4AI has been uninstalled.' 'Đã gỡ Muse4AI.' 'Muse4AI 已卸载。' 'Muse4AIをアンインストールしました。'), $dataNote)
+Show-Message ("{0}`n`n{1}" -f (T 'Muse4AI has been uninstalled.' 'Đã gỡ Muse4AI.' 'Muse4AI 已卸载。' 'Muse4AIをアンインストールしました。' 'تم إلغاء تثبيت Muse4AI.'), $dataNote)
 exit 0

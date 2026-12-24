@@ -38,7 +38,7 @@ export function SidebarCredit({ collapsed }: { collapsed: boolean }) {
 /** R123 — Settings › About: the full Andrew Babo logo on a warm panel. */
 export function MakerCard() {
   return (
-    <section data-maker-card className="glass-card mb-4 overflow-hidden rounded-lg">
+    <section data-maker-card className="glass-card mb-4 overflow-hidden rounded-sg">
       {/* Inner layer: the glass-card background (incl. the light-glass override) stays on the frame. */}
       <div className="brand-panel flex flex-col items-center px-6 pb-7 pt-8 text-center">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-3">{t("Thiết kế và phát triển bởi")}</p>
