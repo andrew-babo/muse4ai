@@ -5,12 +5,12 @@ import { LOCALES, type L, type Locale } from "./types";
  * scripts/i18n). They are registered, not imported here, so the website can load one language on demand while the
  * desktop app and the tests register both at start (`locales/all.ts`).
  */
-const OVERLAY: Record<"zh" | "ja", Record<string, string>> = { zh: {}, ja: {} };
+const OVERLAY: Record<"zh" | "ja" | "ar", Record<string, string>> = { zh: {}, ja: {}, ar: {} };
 export type OverlayLocale = keyof typeof OVERLAY;
 export function registerLocale(locale: OverlayLocale, dict: Record<string, string>): void {
   OVERLAY[locale] = dict;
 }
-export const isOverlayLocale = (l: Locale): l is OverlayLocale => l === "zh" || l === "ja";
+export const isOverlayLocale = (l: Locale): l is OverlayLocale => l === "zh" || l === "ja" || l === "ar";
 export const hasLocale = (l: OverlayLocale): boolean => Object.keys(OVERLAY[l]).length > 0;
 
 /** Picks the string for a locale: inline value, else the registered dictionary, else English. */

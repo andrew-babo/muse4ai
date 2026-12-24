@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { getLocale, localeTag, setLocale, type Locale } from "@shared/i18n";
+import { getLocale, localeDir, localeTag, setLocale, type Locale } from "@shared/i18n";
 import type { Snapshot } from "@shared/types";
 import { Sidebar, SystemBanners, TitleBar, Toasts } from "./components/Chrome";
 import { Confirm } from "./components/Overlay";
@@ -103,6 +103,7 @@ function useLanguage(): Locale {
   if (getLocale() !== lang) setLocale(lang);
   useEffect(() => {
     document.documentElement.lang = localeTag(lang);
+    document.documentElement.dir = localeDir(lang);
     // The last screen-reader announcement was worded in the language before; it must not be read out in the new one.
     setState({ live: "" });
   }, [lang]);
@@ -139,7 +140,7 @@ export function App() {
   if (bootError)
     return (
       <div className="flex h-full items-center justify-center p-10 text-center">
-        <div className="glass max-w-md rounded-lg p-8">
+        <div className="glass max-w-md rounded-sg p-8">
           <h1 className="text-lg font-semibold text-ink">{t("Không khởi động được giao diện")}</h1>
           <p className="mt-2 text-base text-ink-2">{bootError}</p>
           {hasBridge() && (

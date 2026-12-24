@@ -17,7 +17,7 @@ const noteText = (n: UpdateNote) => (getLocale() === "vi" ? n.vi : n.en);
 function Notes({ notes }: { notes: UpdateNote[] }) {
   if (!notes.length) return null;
   return (
-    <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-2">
+    <ul className="list-disc space-y-1 ps-5 text-sm leading-relaxed text-ink-2">
       {notes.map((n, i) => (
         <li key={i}>{noteText(n)}</li>
       ))}
@@ -142,7 +142,7 @@ function RollbackRow({ u, onRollback }: { u: UpdateStatus; onRollback: () => voi
   // After going back, the version kept on disk is the newer one: offer it as "switch to", never "go back to".
   if (r.ok && isNewer(r.version, u.current))
     return (
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-sine pt-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-base text-ink">
             <History className="size-4 text-ink-2" aria-hidden />
@@ -163,7 +163,7 @@ function RollbackRow({ u, onRollback }: { u: UpdateStatus; onRollback: () => voi
         ? t("Không rõ bản {version} có đọc được dữ liệu hiện tại không, nên app không mời quay lại.", { version: r.version ?? "" })
         : t("Chưa có bản trước. Sau mỗi lần cập nhật, máy giữ lại một bản cũ để quay lại khi cần.");
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-sine pt-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 text-base text-ink">
           <History className="size-4 text-ink-2" aria-hidden />
@@ -200,7 +200,7 @@ export function UpdateCard({ children }: { children?: React.ReactNode }) {
     }
   };
   return (
-    <section className="glass-card mb-4 rounded-lg p-5" aria-labelledby="update-title">
+    <section className="glass-card mb-4 rounded-sg p-5" aria-labelledby="update-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="update-title" className="text-md font-semibold text-ink">

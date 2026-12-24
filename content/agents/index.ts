@@ -10,5 +10,5 @@ export function agent(slug: string): Agent | undefined {
 
 /** Page heading for an agent guide ("Connect Cursor to Muse"). */
 export function agentTitle(a: Agent): L {
-  return { en: `Connect ${a.name} to Muse`, vi: `Kết nối ${a.name} với Muse`, zh: `将 ${a.name} 连接到 Muse`, ja: `${a.name}をMuseに接続する` };
+  return { en: `Connect ${a.name} to Muse`, vi: `Kết nối ${a.name} với Muse`, zh: `将 ${a.name} 连接到 Muse`, ja: `${a.name}をMuseに接続する`, ar: `اربط ${a.name} بـMuse` };
 }

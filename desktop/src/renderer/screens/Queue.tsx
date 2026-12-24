@@ -236,18 +236,18 @@ export function Queue() {
             </button>
           ))}
         </div>
-        <div className="relative ml-auto w-[240px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+        <div className="relative ms-auto w-[240px]">
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
           <input
             ref={searchRef}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("Tìm prompt (Ctrl+F)")}
             aria-label={t("Tìm prompt")}
-            className="glass-card h-9 w-full rounded-full pl-9 pr-8 text-sm text-ink placeholder:text-ink-3 focus:outline-none"
+            className="glass-card h-9 w-full rounded-full ps-9 pe-8 text-sm text-ink placeholder:text-ink-3 focus:outline-none"
           />
           {search && (
-            <button type="button" aria-label={t("Xoá tìm kiếm")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-2 hover:bg-ink/5" onClick={() => setSearch("")}>
+            <button type="button" aria-label={t("Xoá tìm kiếm")} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-2 hover:bg-ink/5" onClick={() => setSearch("")}>
               <X className="size-3.5" />
             </button>
           )}
@@ -258,7 +258,7 @@ export function Queue() {
           <div className="mb-2 flex items-center gap-2 text-sm font-medium text-ink-2">
             <ArrowRightToLine className="size-4" aria-hidden />{" "}{t("Chuỗi kéo dài · {activeChainsCount}", { activeChainsCount: formatNumber(activeChains.length) })}
             {activeChains.length > 2 && (
-              <button type="button" className="ml-auto text-sm font-semibold text-accent-ink hover:underline" onClick={() => setAllChainsShown((v) => !v)}>
+              <button type="button" className="ms-auto text-sm font-semibold text-accent-ink hover:underline" onClick={() => setAllChainsShown((v) => !v)}>
                 {allChainsShown ? t("Thu gọn") : t("Xem cả {activeChainsCount} chuỗi", { activeChainsCount: formatNumber(activeChains.length) })}
               </button>
             )}
@@ -282,14 +282,14 @@ export function Queue() {
           <Button size="sm" disabled={!canPrio.length} onClick={() => void bulk("job.prioritize", canPrio, t("Đã ưu tiên"))}>
             {t("Ưu tiên ({canPrioCount})", { canPrioCount: canPrio.length })}
           </Button>
-          <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSelected(new Set())}>
+          <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setSelected(new Set())}>
             {t("Bỏ chọn")}
           </Button>
         </div>
       )}
-      <div className="glass-card mb-5 mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
+      <div className="glass-card mb-5 mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-sg">
         {!narrow && (
-          <div className={cx("grid h-10 shrink-0 items-center border-b border-line px-3 text-xs font-medium text-ink-2", GRID)} role="row">
+          <div className={cx("grid h-10 shrink-0 items-center border-b border-sine px-3 text-xs font-medium text-ink-2", GRID)} role="row">
             <span>
               <input
                 type="checkbox"
@@ -304,7 +304,7 @@ export function Queue() {
             <span>{t("Trạng thái")}</span>
             <span>{t("Tài khoản")}</span>
             <span>{t("Giờ")}</span>
-            <span className="text-right">{t("Thời gian")}</span>
+            <span className="text-end">{t("Thời gian")}</span>
           </div>
         )}
         <div

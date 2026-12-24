@@ -1,4 +1,5 @@
 import { registerLocale } from "../i18n";
+import ar from "./ar";
 import ja from "./ja";
 import zh from "./zh";
 
@@ -6,6 +7,7 @@ import zh from "./zh";
 export function registerAllLocales(): void {
   registerLocale("zh", zh);
   registerLocale("ja", ja);
+  registerLocale("ar", ar);
 }
 // Tests import this module for its registration side effect.
 registerAllLocales();

@@ -5,6 +5,9 @@ import { getLocale } from "./i18n";
 // all: 24-hour clock.
 
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_AR = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { month: "long", timeZone: "UTC" });
+const monthAr = (m: number) => MONTH_AR.format(new Date(Date.UTC(2026, m, 1)));
+const ar = () => getLocale() === "ar";
 
 const en = () => getLocale() !== "vi";
 /** Chinese and Japanese write dates the same way: 2026年11月2日. */
@@ -26,6 +29,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function formatDate(t: number): string {
   const d = new Date(t);
+  if (ar()) return `${d.getDate()} ${monthAr(d.getMonth())} ${d.getFullYear()}`;
   if (zh()) return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
   if (en()) return `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
@@ -34,6 +38,7 @@ export function formatDate(t: number): string {
 /** Day and month only: 02/11 (vi) / Nov 2 (en). */
 export function formatDayMonth(t: number): string {
   const d = new Date(t);
+  if (ar()) return `${d.getDate()} ${monthAr(d.getMonth())}`;
   if (zh()) return `${d.getMonth() + 1}月${d.getDate()}日`;
   return en() ? `${MONTHS_EN[d.getMonth()]} ${d.getDate()}` : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 }

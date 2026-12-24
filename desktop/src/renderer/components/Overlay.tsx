@@ -27,7 +27,7 @@ export function useLayer(open: boolean): () => boolean {
 }
 
 // Toasts must never cover an overlay's buttons: under a modal they sit beneath its scrim until it closes; next to a
-// right-side panel (drawer, Kéo dài sheet, Xem lớn) they move to the top-left corner.
+// end-side panel (drawer, Kéo dài sheet, Xem lớn) they move to the top-left corner.
 const presence = { modal: 0, side: 0 };
 let presenceSnap = { modal: false, side: false };
 const presenceSubs = new Set<() => void>();
@@ -72,13 +72,13 @@ export function Dialog({ open, onClose, title, children, footer, width = 480, la
   const id = labelledBy ?? "dlg-title";
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-6" onMouseDown={(e) => e.target === e.currentTarget && dismissable && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} className="glass-strong flex max-h-[calc(100vh-48px)] w-full flex-col rounded-lg" style={{ maxWidth: width }}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} className="glass-strong flex max-h-[calc(100vh-48px)] w-full flex-col rounded-sg" style={{ maxWidth: width }}>
         <div className="flex items-start justify-between gap-4 px-6 pt-5">
           <h2 id={id} className="text-lg font-semibold text-ink">
             {title}
           </h2>
           {dismissable && (
-            <IconButton label={t("Đóng")} size="sm" onClick={onClose} className="-mr-2 -mt-1">
+            <IconButton label={t("Đóng")} size="sm" onClick={onClose} className="-me-2 -mt-1">
               <X className="size-4" />
             </IconButton>
           )}
@@ -135,7 +135,7 @@ export function Drawer({ open, onClose, title, label, children, footer, width = 
   if (!open) return null;
   return createPortal(
     <div className={cx("fixed inset-0 flex justify-end", top ? "z-[60]" : "z-40", floating && "bg-scrim/40")} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside ref={ref} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === "string" ? title : t("Chi tiết"))} className="glass-strong m-3 mt-[52px] flex flex-col rounded-lg" style={{ width }}>
+      <aside ref={ref} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === "string" ? title : t("Chi tiết"))} className="glass-strong m-3 mt-[52px] flex flex-col rounded-sg" style={{ width }}>
         <div className="flex items-start justify-between gap-3 px-5 pt-4">
           <div className="min-w-0 flex-1 text-md font-semibold text-ink">{title}</div>
           <IconButton label={t("Đóng")} size="sm" onClick={onClose}>
@@ -143,7 +143,7 @@ export function Drawer({ open, onClose, title, label, children, footer, width = 
           </IconButton>
         </div>
         <div className="scroll-area min-h-0 flex-1 px-5 py-3">{children}</div>
-        {footer && <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        {footer && <div className="flex flex-wrap gap-2 border-t border-sine px-5 py-3">{footer}</div>}
       </aside>
     </div>,
     document.body,
@@ -226,7 +226,7 @@ export function Menu({ trigger, items, align = "start", label, width = 240 }: { 
                     it.onSelect?.();
                   }}
                   className={cx(
-                    "flex min-h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-base transition-colors focus:bg-ink/5 focus:outline-none",
+                    "flex min-h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-start text-base transition-colors focus:bg-ink/5 focus:outline-none",
                     it.disabled ? "cursor-not-allowed text-ink-3" : it.danger ? "text-danger-ink hover:bg-danger-soft" : "text-ink hover:bg-ink/5",
                   )}
                 >

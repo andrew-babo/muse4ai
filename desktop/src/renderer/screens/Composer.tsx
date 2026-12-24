@@ -109,7 +109,7 @@ function ChatFileChip({ file, index, onRemove }: { file: RefView; index: number;
   const name = file.filename ?? file.name;
   const media = file.mime?.startsWith("image/");
   return (
-    <div className="relative flex h-14 max-w-[240px] items-center gap-2 rounded-[12px] bg-surface/70 py-1.5 pl-1.5 pr-8 ring-1 ring-line">
+    <div className="relative flex h-14 max-w-[240px] items-center gap-2 rounded-[12px] bg-surface/70 py-1.5 ps-1.5 pe-8 ring-1 ring-line">
       {media ? (
         <img src={file.url} alt="" className="size-11 shrink-0 rounded-[9px] object-cover" />
       ) : (
@@ -121,7 +121,7 @@ function ChatFileChip({ file, index, onRemove }: { file: RefView; index: number;
         </span>
         {file.bytes ? <span className="block font-mono text-xs text-ink-2">{formatBytes(file.bytes)}</span> : null}
       </span>
-      <button type="button" aria-label={t("Bỏ tệp {index}: {name}", { index: index + 1, name })} title={t("Bỏ tệp")} onClick={onRemove} className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full text-ink-2 hover:bg-ink/8 hover:text-ink">
+      <button type="button" aria-label={t("Bỏ tệp {index}: {name}", { index: index + 1, name })} title={t("Bỏ tệp")} onClick={onRemove} className="absolute end-1.5 top-1.5 flex size-6 items-center justify-center rounded-full text-ink-2 hover:bg-ink/8 hover:text-ink">
         <X className="size-3.5" />
       </button>
     </div>
@@ -277,7 +277,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
       <div className="glass rounded-[28px] px-4 pb-3 pt-3 transition-shadow focus-within:shadow-[0_0_0_2px_rgb(from_var(--color-accent)_r_g_b/0.55),var(--shadow-float)]">
         {conv && (
           <div className="mb-2 flex items-center gap-2 px-1">
-            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-accent-soft py-1 pl-3 pr-1 text-sm font-medium text-accent-ink">
+            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-accent-soft py-1 ps-3 pe-1 text-sm font-medium text-accent-ink">
               <MessageSquare className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{t("Tiếp hội thoại{value}", { value: conv.alias ? ` · ${conv.alias}` : "" })}</span>
               <button type="button" aria-label={t("Bỏ tiếp hội thoại, hỏi trong hội thoại mới")} title={t("Hỏi trong hội thoại mới")} onClick={() => setDraft({ conversation: null })} className="flex size-6 items-center justify-center rounded-full hover:bg-accent/15">
@@ -309,7 +309,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
                     const next = d.references.filter((x) => x.id !== r.id);
                     setDraft({ references: next, ...(next.length ? {} : { mode: "text" as JobMode }) });
                   }}
-                  className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-on-ink shadow"
+                  className="absolute -end-2 -top-2 flex size-6 items-center justify-center rounded-full bg-ink text-on-ink shadow"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -362,7 +362,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
             {(
               [
                 ["image", t("Ảnh"), ImageIcon],
-                ["video", "Video", Video],
+                ["video", t("Video"), Video],
                 ["chat", t("Hỏi đáp"), MessageSquare],
               ] as const
             ).map(([k, label, Icon]) => {
@@ -431,7 +431,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
               )}
             />
           )}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ms-auto flex items-center gap-3">
             {len >= counterFrom && (
               <span className={cx("font-mono text-xs", len > max ? "text-danger-ink" : "text-ink-2")} aria-live="polite">
                 {formatNumber(len)}/{formatNumber(max)}

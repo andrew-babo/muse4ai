@@ -27,7 +27,7 @@ export const TaskRow = memo(function TaskRow({ task, now, narrow, top, showEmplo
         onClick={() => onOpen(task.code)}
         aria-label={t("{code} · {title} · {label}", { code: task.code, title: task.title, label })}
         className={cx(
-          "grid h-14 w-full items-center gap-3 rounded-[12px] px-3 text-left text-sm transition-colors hover:bg-ink/4 focus-visible:bg-ink/4 focus-visible:ring-2 focus-visible:ring-accent",
+          "grid h-14 w-full items-center gap-3 rounded-[12px] px-3 text-start text-sm transition-colors hover:bg-ink/4 focus-visible:bg-ink/4 focus-visible:ring-2 focus-visible:ring-accent",
           narrow ? "grid-cols-[72px_minmax(0,1fr)_auto]" : "grid-cols-[72px_minmax(0,1fr)_150px_150px_88px]",
         )}
       >
@@ -40,7 +40,7 @@ export const TaskRow = memo(function TaskRow({ task, now, narrow, top, showEmplo
           <Pill tone={TASK_TONE[task.state]}>{label}</Pill>
         </span>
         {!narrow && <span className="truncate text-ink-2">{giver}</span>}
-        {!narrow && <span className={cx("text-right text-xs text-ink-2", running && "tabular-nums")}>{when}</span>}
+        {!narrow && <span className={cx("text-end text-xs text-ink-2", running && "tabular-nums")}>{when}</span>}
       </button>
     </div>
   );

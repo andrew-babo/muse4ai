@@ -197,7 +197,7 @@ export function JobDrawer() {
               <dl className="mt-3 grid grid-cols-[120px_1fr] gap-x-3 gap-y-1.5 text-sm">
                 <dt className="text-ink-2">{t("Loại")}</dt>
                 <dd className="text-ink">
-                  {job.kind === "chat" ? t("Hỏi đáp{value} · Muse", { value: job.referenceIds.length ? t(" · {referenceIdsCount} tệp đính kèm", { referenceIdsCount: job.referenceIds.length }) : "" }) : <>{job.kind === "image" ? t("Ảnh") : "Video"} · {job.operation === "extend" ? t("Kéo dài · lần {stepIndex}{value}", { stepIndex: job.stepIndex ?? 1, value: job.extendMode === "directive" ? t(" · Theo mô tả") : t(" · Tự động") }) : job.mode === "text" ? t("Từ chữ") : t("Từ ảnh")} · {siteName}</>}
+                  {job.kind === "chat" ? t("Hỏi đáp{value} · Muse", { value: job.referenceIds.length ? t(" · {referenceIdsCount} tệp đính kèm", { referenceIdsCount: job.referenceIds.length }) : "" }) : <>{job.kind === "image" ? t("Ảnh") : t("Video")} · {job.operation === "extend" ? t("Kéo dài · lần {stepIndex}{value}", { stepIndex: job.stepIndex ?? 1, value: job.extendMode === "directive" ? t(" · Theo mô tả") : t(" · Tự động") }) : job.mode === "text" ? t("Từ chữ") : t("Từ ảnh")} · {siteName}</>}
                 </dd>
                 {job.execPath && (
                   <>
@@ -284,12 +284,12 @@ export function JobDrawer() {
               {data.attempts.length === 0 ? (
                 <p className="text-sm text-ink-2">{t("Chưa chạy lần nào.")}</p>
               ) : (
-                <ol className="relative flex flex-col gap-3 border-l border-line pl-4">
+                <ol className="relative flex flex-col gap-3 border-s border-sine ps-4">
                   {data.attempts.map((item) => {
                     const a = accounts.find((x) => x.id === item.accountId);
                     return (
                       <li key={item.id} className="relative">
-                        <span className={cx("absolute -left-[21px] top-1.5 size-2.5 rounded-full ring-2 ring-surface", item.errorClass ? "bg-danger" : item.outcome === "interrupted" ? "bg-attention" : item.endedAt ? "bg-ok" : "bg-accent")} aria-hidden />
+                        <span className={cx("absolute -start-[21px] top-1.5 size-2.5 rounded-full ring-2 ring-surface", item.errorClass ? "bg-danger" : item.outcome === "interrupted" ? "bg-attention" : item.endedAt ? "bg-ok" : "bg-accent")} aria-hidden />
                         <div className="text-sm text-ink">
                           {t(PHASE_LABEL[item.phase])}{item.path ? ` · ${t(EXEC_PATH_LABEL[item.path])}` : ""} · {a?.alias ?? "—"} · <span className="font-mono text-xs">{formatTime(item.startedAt)}</span>
                           {/* An interrupted step ended when the app closed, which is unknown: no duration. */}

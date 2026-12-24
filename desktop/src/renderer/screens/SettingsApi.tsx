@@ -39,7 +39,7 @@ function copy(text: string, what = t("Đã chép")) {
 
 function Card({ title, sub, actions, children }: { title: string; sub?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="glass-card mb-4 rounded-lg p-5">
+    <section className="glass-card mb-4 rounded-sg p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-md font-semibold text-ink">{title}</h2>
@@ -363,7 +363,7 @@ function KeysCard({ api }: { api: ApiStatus }) {
       ) : (
         <div>
           {/* Fixed layout: fits the 1024 × 728 minimum window without sideways scrolling (AC-API-24). */}
-          <table className="w-full table-fixed text-left text-sm">
+          <table className="w-full table-fixed text-start text-sm">
             <colgroup>
               <col />
               <col className="w-[168px]" />
@@ -372,11 +372,11 @@ function KeysCard({ api }: { api: ApiStatus }) {
               <col className="w-[104px]" />
             </colgroup>
             <thead className="text-ink-2">
-              <tr className="border-b border-line">
-                <th className="py-2 pr-3 font-medium">{t("Tên")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Quyền")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Tạo lúc")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Dùng gần nhất")}</th>
+              <tr className="border-b border-sine">
+                <th className="py-2 pe-3 font-medium">{t("Tên")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Quyền")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Tạo lúc")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Dùng gần nhất")}</th>
                 <th className="py-2 font-medium">
                   <span className="sr-only">{t("Thao tác")}</span>
                 </th>
@@ -384,19 +384,19 @@ function KeysCard({ api }: { api: ApiStatus }) {
             </thead>
             <tbody>
               {active.map((k) => (
-                <tr key={k.id} className="border-b border-line last:border-0">
-                  <td className="py-2.5 pr-3">
+                <tr key={k.id} className="border-b border-sine last:border-0">
+                  <td className="py-2.5 pe-3">
                     <div className="truncate font-medium text-ink" title={k.name}>
                       {k.name}
                     </div>
                     <div className="truncate font-mono text-xs text-ink-3">{k.prefix}…</div>
                   </td>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-2.5 pe-3">
                     <Pill tone={k.scope === "staff" ? "attention" : k.scope === "generate" ? "accent" : "neutral"}>{t(SCOPE_LABEL[k.scope])}</Pill>
                   </td>
-                  <td className="py-2.5 pr-3 text-xs text-ink-2">{formatDateTime(k.createdAt)}</td>
-                  <td className="py-2.5 pr-3 text-xs text-ink-2">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : t("Chưa dùng")}</td>
-                  <td className="py-2.5 text-right">
+                  <td className="py-2.5 pe-3 text-xs text-ink-2">{formatDateTime(k.createdAt)}</td>
+                  <td className="py-2.5 pe-3 text-xs text-ink-2">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : t("Chưa dùng")}</td>
+                  <td className="py-2.5 text-end">
                     <Button size="sm" variant="quiet" icon={<Trash2 className="size-4" />} onClick={() => setRevoke(k)}>
                       {t("Thu hồi")}
                     </Button>
@@ -470,7 +470,7 @@ function AppsCard({ api }: { api: ApiStatus }) {
       {clients.length === 0 ? (
         <p className="text-sm text-ink-2">{t("Chưa có ứng dụng nào kết nối.")}</p>
       ) : (
-        <table className="w-full table-fixed text-left text-sm">
+        <table className="w-full table-fixed text-start text-sm">
           <colgroup>
             <col />
             <col className="w-[168px]" />
@@ -479,11 +479,11 @@ function AppsCard({ api }: { api: ApiStatus }) {
             <col className="w-[104px]" />
           </colgroup>
           <thead className="text-ink-2">
-            <tr className="border-b border-line">
-              <th className="py-2 pr-3 font-medium">{t("Tên")}</th>
-              <th className="py-2 pr-3 font-medium">{t("Quyền")}</th>
-              <th className="py-2 pr-3 font-medium">{t("Tạo lúc")}</th>
-              <th className="py-2 pr-3 font-medium">{t("Dùng gần nhất")}</th>
+            <tr className="border-b border-sine">
+              <th className="py-2 pe-3 font-medium">{t("Tên")}</th>
+              <th className="py-2 pe-3 font-medium">{t("Quyền")}</th>
+              <th className="py-2 pe-3 font-medium">{t("Tạo lúc")}</th>
+              <th className="py-2 pe-3 font-medium">{t("Dùng gần nhất")}</th>
               <th className="py-2 font-medium">
                 <span className="sr-only">{t("Thao tác")}</span>
               </th>
@@ -491,19 +491,19 @@ function AppsCard({ api }: { api: ApiStatus }) {
           </thead>
           <tbody>
             {clients.map((c) => (
-              <tr key={c.id} className="border-b border-line last:border-0">
-                <td className="py-2.5 pr-3">
+              <tr key={c.id} className="border-b border-sine last:border-0">
+                <td className="py-2.5 pe-3">
                   <div className="truncate font-medium text-ink" title={c.name}>
                     {c.name}
                   </div>
                   <div className="truncate font-mono text-xs text-ink-3">{c.id}</div>
                 </td>
-                <td className="py-2.5 pr-3">
+                <td className="py-2.5 pe-3">
                   <Pill tone={widestScope(c.scope) === "staff" ? "attention" : widestScope(c.scope) === "generate" ? "accent" : "neutral"}>{t(SCOPE_LABEL[widestScope(c.scope)])}</Pill>
                 </td>
-                <td className="py-2.5 pr-3 text-xs text-ink-2">{formatDateTime(c.createdAt)}</td>
-                <td className="py-2.5 pr-3 text-xs text-ink-2">{c.lastUsedAt ? formatDateTime(c.lastUsedAt) : t("Chưa dùng")}</td>
-                <td className="py-2.5 text-right">
+                <td className="py-2.5 pe-3 text-xs text-ink-2">{formatDateTime(c.createdAt)}</td>
+                <td className="py-2.5 pe-3 text-xs text-ink-2">{c.lastUsedAt ? formatDateTime(c.lastUsedAt) : t("Chưa dùng")}</td>
+                <td className="py-2.5 text-end">
                   <Button size="sm" variant="quiet" icon={<Trash2 className="size-4" />} onClick={() => setRevoke(c)}>
                     {t("Ngắt kết nối")}
                   </Button>
@@ -645,10 +645,10 @@ function Templates({ api, token, base: baseIn }: { api: ApiStatus; token?: strin
         {cur.needsPublic && !isPublic && <span className="text-attention-ink">{" "}{t("Hiện API chưa mở ra Internet nên mẫu này chưa dùng được từ OpenAI.")}</span>}
       </p>
       <div className="relative min-w-0">
-        <pre className="scroll-area max-h-56 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-all rounded-[12px] bg-ink/5 p-3 pr-12 font-mono text-xs leading-5 text-ink" data-selectable>
+        <pre className="scroll-area max-h-56 overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-all rounded-[12px] bg-ink/5 p-3 pe-12 font-mono text-xs leading-5 text-ink" data-selectable>
           {cur.code}
         </pre>
-        <IconButton label={t("Chép mẫu {label}", { label: cur.label })} size="sm" className="absolute right-2 top-2" onClick={() => copy(cur.code, t("Đã chép mẫu {label}", { label: cur.label }))}>
+        <IconButton label={t("Chép mẫu {label}", { label: cur.label })} size="sm" className="absolute end-2 top-2" onClick={() => copy(cur.code, t("Đã chép mẫu {label}", { label: cur.label }))}>
           <Copy className="size-4" />
         </IconButton>
       </div>
@@ -732,7 +732,7 @@ function LogCard() {
         <p className="text-sm text-ink-2">{t("Chưa có lần gọi nào.")}</p>
       ) : (
         <div className="scroll-area max-h-80 overflow-y-auto overflow-x-hidden">
-          <table className="w-full table-fixed text-left text-sm">
+          <table className="w-full table-fixed text-start text-sm">
             <colgroup>
               <col className="w-[72px]" />
               <col />
@@ -741,19 +741,19 @@ function LogCard() {
               <col className="w-[64px]" />
             </colgroup>
             <thead className="sticky top-0 bg-surface text-ink-2">
-              <tr className="border-b border-line">
-                <th className="py-2 pr-3 font-medium">{t("Giờ")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Khoá · đường vào")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Thao tác")}</th>
-                <th className="py-2 pr-3 font-medium">{t("Kết quả")}</th>
+              <tr className="border-b border-sine">
+                <th className="py-2 pe-3 font-medium">{t("Giờ")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Khoá · đường vào")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Thao tác")}</th>
+                <th className="py-2 pe-3 font-medium">{t("Kết quả")}</th>
                 <th className="py-2 font-medium">{t("Độ trễ")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.seq} className="border-b border-line align-top last:border-0">
-                  <td className="py-2 pr-3 font-mono text-xs text-ink-2">{formatTime(r.ts)}</td>
-                  <td className="py-2 pr-3">
+                <tr key={r.seq} className="border-b border-sine align-top last:border-0">
+                  <td className="py-2 pe-3 font-mono text-xs text-ink-2">{formatTime(r.ts)}</td>
+                  <td className="py-2 pe-3">
                     <div className="truncate text-ink" title={r.keyName ?? undefined}>
                       {r.keyName ?? "—"}
                     </div>
@@ -762,10 +762,10 @@ function LogCard() {
                       {r.ipMasked ? <span className="font-mono"> · {r.ipMasked}</span> : null}
                     </div>
                   </td>
-                  <td className="truncate py-2 pr-3 font-mono text-xs text-ink" title={`${r.method} ${r.route}`}>
+                  <td className="truncate py-2 pe-3 font-mono text-xs text-ink" title={`${r.method} ${r.route}`}>
                     {r.method} {r.route}
                   </td>
-                  <td className="py-2 pr-3">
+                  <td className="py-2 pe-3">
                     <Pill tone={r.status < 300 ? "ok" : r.status < 500 ? "attention" : "danger"}>{r.status}</Pill>
                     {r.code && (
                       <div className="mt-0.5 truncate font-mono text-xs text-ink-3" title={r.code}>

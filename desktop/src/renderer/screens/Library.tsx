@@ -211,9 +211,9 @@ export function Library() {
         <Button size="sm" variant={fav ? "primary" : "secondary"} icon={<Heart className="size-4" fill={fav ? "currentColor" : "none"} />} onClick={() => setFav((f) => !f)} aria-pressed={fav}>
           {t("Yêu thích")}
         </Button>
-        <div className="relative ml-auto w-[280px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
-          <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Tìm theo prompt (Ctrl+F)")} aria-label={t("Tìm theo prompt")} className="glass-card h-9 w-full rounded-full pl-9 pr-3 text-sm text-ink placeholder:text-ink-3 focus:outline-none" />
+        <div className="relative ms-auto w-[280px]">
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Tìm theo prompt (Ctrl+F)")} aria-label={t("Tìm theo prompt")} className="glass-card h-9 w-full rounded-full ps-9 pe-3 text-sm text-ink placeholder:text-ink-3 focus:outline-none" />
         </div>
       </div>
       <div
@@ -243,17 +243,17 @@ export function Library() {
                         )}
                       </button>
                       {a.kind === "video" && !a.missing && (
-                        <span className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs text-on-ink">
+                        <span className="pointer-events-none absolute bottom-2 start-2 flex items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs text-on-ink">
                           <Play className="size-3" fill="currentColor" /> {a.durationMs ? formatElapsed(a.durationMs).replace(" s", "s") : ""}
                         </span>
                       )}
-                      {a.favorite && <Heart className="pointer-events-none absolute right-2 top-2 size-4 text-danger-ink" fill="currentColor" aria-label={t("Yêu thích")} />}
+                      {a.favorite && <Heart className="pointer-events-none absolute end-2 top-2 size-4 text-danger-ink" fill="currentColor" aria-label={t("Yêu thích")} />}
                       {a.chainId && (
-                        <span className={cx("pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs text-on-ink")}>
+                        <span className={cx("pointer-events-none absolute bottom-2 end-2 flex items-center gap-1 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs text-on-ink")}>
                           <Layers className="size-3" aria-hidden />{" "}{t("Chuỗi · {chainCount} bản", { chainCount: formatNumber(a.chainCount ?? 1) })}
                         </span>
                       )}
-                      <label className={cx("absolute left-2 top-2 flex size-6 items-center justify-center rounded-full bg-surface/90 shadow transition-opacity", sel || selected.size ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
+                      <label className={cx("absolute start-2 top-2 flex size-6 items-center justify-center rounded-full bg-surface/90 shadow transition-opacity", sel || selected.size ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
                         <input type="checkbox" checked={sel} onChange={() => toggle(a.id)} aria-label={t("Chọn")} className="size-3.5 accent-[var(--color-accent)]" />
                       </label>
                     </div>
@@ -270,7 +270,7 @@ export function Library() {
         )}
       </div>
       {selected.size > 0 && (
-        <div className="glass-strong fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2" role="toolbar" aria-label={t("Thao tác đã chọn")}>
+        <div className="glass-strong fixed bottom-6 start-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2" role="toolbar" aria-label={t("Thao tác đã chọn")}>
           <span className="whitespace-nowrap px-1 text-sm font-medium text-ink">{t("Đã chọn {selectedCount}", { selectedCount: formatNumber(selected.size) })}</span>
           <Button size="sm" icon={<Film className="size-4" />} disabled={!allImages || !!videoBlock} aria-describedby={videoBlock ? "lib-video-block" : undefined} title={videoBlock ?? t("Mở lô nháp, mỗi ảnh một dòng")} onClick={() => void videoFromImages()}>
             {t("Tạo video")}
@@ -367,7 +367,7 @@ export function Lightbox() {
       >
         {asset ? (
           broken || asset.missing ? (
-            <div className="glass-card flex flex-col items-center gap-3 rounded-lg p-8 text-center">
+            <div className="glass-card flex flex-col items-center gap-3 rounded-sg p-8 text-center">
               <AlertTriangle className="size-6 text-attention-ink" />
               <div className="text-base font-medium text-ink">{asset.missing ? t("Không tìm thấy file trên máy") : t("Không mở được tệp này")}</div>
               <Button icon={<FolderOpen className="size-4" />} onClick={() => void act("library.reveal", { assetId: asset.id })}>
@@ -388,17 +388,17 @@ export function Lightbox() {
           </div>
         )}
         {idx > 0 && (
-          <IconButton label={t("Trước (←)")} variant="secondary" size="lg" className="absolute left-5 top-1/2 -translate-y-1/2" onClick={() => go(-1)}>
+          <IconButton label={t("Trước (←)")} variant="secondary" size="lg" className="absolute start-5 top-1/2 -translate-y-1/2" onClick={() => go(-1)}>
             <ChevronLeft className="size-5" />
           </IconButton>
         )}
         {idx < lb.ids.length - 1 && (
-          <IconButton label={t("Sau (→)")} variant="secondary" size="lg" className="absolute right-5 top-1/2 -translate-y-1/2" onClick={() => go(1)}>
+          <IconButton label={t("Sau (→)")} variant="secondary" size="lg" className="absolute end-5 top-1/2 -translate-y-1/2" onClick={() => go(1)}>
             <ChevronRight className="size-5" />
           </IconButton>
         )}
       </div>
-      <aside className="glass-strong m-3 mt-[52px] flex w-[320px] shrink-0 flex-col rounded-lg">
+      <aside className="glass-strong m-3 mt-[52px] flex w-[320px] shrink-0 flex-col rounded-sg">
         <div className="flex items-center justify-between px-5 pt-4">
           <span className="text-sm text-ink-2">
             {idx + 1}/{lb.ids.length}

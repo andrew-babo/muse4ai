@@ -7,7 +7,7 @@
     powershell -ExecutionPolicy Bypass -File .\install.ps1
   Roll back to the previous version (also works from <install folder>\tools, without the ZIP):
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -Rollback
-  Messages follow -Lang en|vi|zh|ja; without it, the app's saved language (ui-locale), else English.
+  Messages follow -Lang en|vi|zh|ja|ar; without it, the app's saved language (ui-locale), else English.
   Build 3.3: every install keeps a verified copy of install.ps1 + uninstall.ps1 in <install folder>\tools and lists
   Muse4AI in Windows Settings › Apps (per user, HKCU) so EXE users can uninstall or roll back without the ZIP.
   -Gui shows failures in a message box (hidden runs started by the app or the uninstall window).
@@ -25,7 +25,7 @@ param(
   [switch]$CloseRunning,
   [switch]$NoPath,
   [string]$ResultFile = '',
-  [ValidateSet('', 'en', 'vi', 'zh', 'ja')]
+  [ValidateSet('', 'en', 'vi', 'zh', 'ja', 'ar')]
   [string]$Lang = '',
   [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA 'Programs\Muse4AI')
 )
@@ -52,12 +52,12 @@ $localeFile = Join-Path $roamingDir 'ui-locale'
 $savedLang = ''
 if (Test-Path $localeFile) {
   try { $savedLang = (Get-Content $localeFile -Raw -ErrorAction Stop).Trim() } catch { $savedLang = '' }
-  if ($savedLang -notin @('en', 'vi', 'zh', 'ja')) { $savedLang = '' }
+  if ($savedLang -notin @('en', 'vi', 'zh', 'ja', 'ar')) { $savedLang = '' }
 }
 $explicitLang = [bool]$Lang
 if (-not $Lang) { $Lang = if ($savedLang) { $savedLang } else { 'en' } }
-function T([string]$en, [string]$vi, [string]$zh, [string]$ja) {
-  switch ($Lang) { 'vi' { return $vi }; 'zh' { return $zh }; 'ja' { return $ja }; default { return $en } }
+function T([string]$en, [string]$vi, [string]$zh, [string]$ja, [string]$ar) {
+  switch ($Lang) { 'vi' { return $vi }; 'zh' { return $zh }; 'ja' { return $ja }; 'ar' { return $ar }; default { return $en } }
 }
 
 function Say([string]$msg, [string]$color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -76,7 +76,7 @@ function Fail([string]$msg) {
 }
 
 # Any error not handled below still reaches the EXE's dialog with its real reason (never a silent exit).
-trap { Fail ((T 'Setup stopped: {0}' 'Cài đặt dừng lại: {0}' '安装已停止：{0}' 'セットアップを中止しました：{0}') -f $_.Exception.Message) }
+trap { Fail ((T 'Setup stopped: {0}' 'Cài đặt dừng lại: {0}' '安装已停止：{0}' 'セットアップを中止しました：{0}' 'توقّف التثبيت: {0}') -f $_.Exception.Message) }
 
 # Same function, same text in uninstall.ps1 (checked by desktop/test/installer-scripts.test.ts).
 function Test-CliRun($p) {
@@ -144,7 +144,7 @@ function Register-Shortcuts([string]$exe) {
     $l.Description = 'Muse4AI'
     $l.Save()
   }
-  if (-not (Test-Path $startMenu)) { throw (T 'Could not create the Start Menu shortcut' 'Không tạo được lối tắt Start Menu' '无法创建开始菜单快捷方式' 'スタートメニューのショートカットを作成できませんでした') }
+  if (-not (Test-Path $startMenu)) { throw (T 'Could not create the Start Menu shortcut' 'Không tạo được lối tắt Start Menu' '无法创建开始菜单快捷方式' 'スタートメニューのショートカットを作成できませんでした' 'تعذّر إنشاء اختصار قائمة ابدأ') }
 }
 
 function Write-Current([string]$version) {
@@ -257,13 +257,13 @@ function Write-FirstLanguage {
   try {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $localeFile) | Out-Null
     [IO.File]::WriteAllText($localeFile, $Lang)
-  } catch { Say (T 'Could not save the language choice (skipped).' 'Không lưu được lựa chọn ngôn ngữ (bỏ qua).' '无法保存语言选择（已跳过）。' '言語の選択を保存できませんでした（スキップしました）。') 'Yellow' }
+  } catch { Say (T 'Could not save the language choice (skipped).' 'Không lưu được lựa chọn ngôn ngữ (bỏ qua).' '无法保存语言选择（已跳过）。' '言語の選択を保存できませんでした（スキップしました）。' 'تعذّر حفظ اختيار اللغة (تم التخطي).') 'Yellow' }
 }
 
-Say (T 'Muse4AI — setup' 'Muse4AI — cài đặt' 'Muse4AI — 安装' 'Muse4AI — セットアップ') 'White'
+Say (T 'Muse4AI — setup' 'Muse4AI — cài đặt' 'Muse4AI — 安装' 'Muse4AI — セットアップ' 'Muse4AI — التثبيت') 'White'
 if ((Test-AppRunning) -and $CloseRunning) {
   # Ask the running copy to quit the normal way (same as tray → Quit), so its data is saved; never force-kill.
-  Say (T 'Closing Muse4AI…' 'Đang đóng Muse4AI…' '正在关闭 Muse4AI…' 'Muse4AIを終了しています…')
+  Say (T 'Closing Muse4AI…' 'Đang đóng Muse4AI…' '正在关闭 Muse4AI…' 'Muse4AIを終了しています…' 'جارٍ إغلاق Muse4AI…')
   $exes = @(Get-CimInstance -ClassName Win32_Process -Filter "Name='Muse4AI.exe'" -ErrorAction SilentlyContinue |
     ForEach-Object { $_.ExecutablePath } |
     Where-Object { $_ -and $_.StartsWith($InstallRoot, [StringComparison]::OrdinalIgnoreCase) })
@@ -276,7 +276,7 @@ if ((Test-AppRunning) -and $CloseRunning) {
   while ((Test-AppRunning) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
   Start-Sleep -Seconds 1
 }
-if (Test-AppRunning) { Fail (T 'Quit Muse4AI first (right-click the tray icon → Quit), then run the installer again.' 'Hãy thoát Muse4AI trước (chuột phải biểu tượng dưới khay → Thoát), rồi chạy lại lệnh cài.' '请先退出 Muse4AI（右键点击托盘图标 → 退出），再重新运行安装程序。' '先にMuse4AIを終了してください（トレイアイコンを右クリック → 終了）。その後、インストーラーをもう一度実行してください。') }
+if (Test-AppRunning) { Fail (T 'Quit Muse4AI first (right-click the tray icon → Quit), then run the installer again.' 'Hãy thoát Muse4AI trước (chuột phải biểu tượng dưới khay → Thoát), rồi chạy lại lệnh cài.' '请先退出 Muse4AI（右键点击托盘图标 → 退出），再重新运行安装程序。' '先にMuse4AIを終了してください（トレイアイコンを右クリック → 終了）。その後、インストーラーをもう一度実行してください。' 'أنهِ Muse4AI أولًا (انقر بزر الفأرة الأيمن على أيقونة علبة النظام ← إنهاء)، ثم شغّل المثبّت مرة أخرى.') }
 
 # An earlier install that was interrupted (window closed, power cut) can leave a staging folder behind; nothing
 # uses it once we get here, so clear it before starting.
@@ -290,35 +290,35 @@ if ($Rollback) {
   $versions = Get-InstalledVersions
   $current = if (Test-Path (Join-Path $InstallRoot 'current.txt')) { (Get-Content (Join-Path $InstallRoot 'current.txt') -Raw).Trim() } else { '' }
   $prev = if ($Target) { $versions | Where-Object { $_.Name -eq "app-$Target" } | Select-Object -First 1 } else { $versions | Where-Object { $_.Name -ne "app-$current" } | Select-Object -First 1 }
-  if (-not $prev) { Fail (T 'There is no previous version to roll back to.' 'Không có bản trước để quay lại.' '没有可回退的旧版本。' '戻せる以前のバージョンがありません。') }
-  Say (T 'Note: data written after the upgrade may be missing in the older version. Data backups are in %APPDATA%\MuseStudio\backups.' 'Lưu ý: dữ liệu ghi sau lần nâng cấp có thể không có trong bản cũ. Bản sao lưu dữ liệu nằm trong %APPDATA%\MuseStudio\backups.' '注意：升级后写入的数据可能无法在旧版本中读取。数据备份位于 %APPDATA%\MuseStudio\backups。' '注意：アップグレード後に保存したデータは、旧バージョンでは表示できない場合があります。データのバックアップは%APPDATA%\MuseStudio\backupsにあります。') 'Yellow'
+  if (-not $prev) { Fail (T 'There is no previous version to roll back to.' 'Không có bản trước để quay lại.' '没有可回退的旧版本。' '戻せる以前のバージョンがありません。' 'لا توجد نسخة سابقة للرجوع إليها.') }
+  Say (T 'Note: data written after the upgrade may be missing in the older version. Data backups are in %APPDATA%\MuseStudio\backups.' 'Lưu ý: dữ liệu ghi sau lần nâng cấp có thể không có trong bản cũ. Bản sao lưu dữ liệu nằm trong %APPDATA%\MuseStudio\backups.' '注意：升级后写入的数据可能无法在旧版本中读取。数据备份位于 %APPDATA%\MuseStudio\backups。' '注意：アップグレード後に保存したデータは、旧バージョンでは表示できない場合があります。データのバックアップは%APPDATA%\MuseStudio\backupsにあります。' 'ملاحظة: قد لا تظهر في النسخة الأقدم البيانات المكتوبة بعد الترقية. النسخ الاحتياطية للبيانات موجودة في %APPDATA%\MuseStudio\backups.') 'Yellow'
   $ver = $prev.Name.Substring(4)
   Register-Shortcuts (Join-Path $prev.FullName 'Muse4AI.exe')
   Write-Current $ver
-  try { Register-Uninstall $ver } catch { Say ((T 'Windows Apps entry not updated: {0}' 'Chưa cập nhật được mục trong Ứng dụng của Windows: {0}' '未能更新 Windows 应用列表中的条目：{0}' 'Windowsのアプリ一覧を更新できませんでした：{0}') -f $_.Exception.Message) 'Yellow' }
+  try { Register-Uninstall $ver } catch { Say ((T 'Windows Apps entry not updated: {0}' 'Chưa cập nhật được mục trong Ứng dụng của Windows: {0}' '未能更新 Windows 应用列表中的条目：{0}' 'Windowsのアプリ一覧を更新できませんでした：{0}' 'لم يُحدَّث الإدخال في قائمة تطبيقات Windows: {0}') -f $_.Exception.Message) 'Yellow' }
   # The rolled-back version keeps its folder date fresh, so the next -Rollback finds the newer one as "previous".
   try { (Get-Item $prev.FullName).LastWriteTime = Get-Date } catch {}
-  Say ((T 'Now using version {0}.' 'Đã chuyển sang bản {0}.' '现已切换到版本 {0}。' 'バージョン{0}に切り替えました。') -f $ver) 'Green'
+  Say ((T 'Now using version {0}.' 'Đã chuyển sang bản {0}.' '现已切换到版本 {0}。' 'バージョン{0}に切り替えました。' 'تم التبديل إلى النسخة {0}.') -f $ver) 'Green'
   if (-not $NoLaunch) { Start-Process -FilePath (Join-Path $prev.FullName 'Muse4AI.exe') }
   exit 0
 }
 
 # ---------------------------------------------------------------- verify package (SHA-256)
 $sumsFile = Join-Path $here 'SHA256SUMS.txt'
-if (-not (Test-Path $sumsFile)) { Fail (T 'The package is missing SHA256SUMS.txt.' 'Gói cài thiếu tệp SHA256SUMS.txt.' '安装包缺少 SHA256SUMS.txt。' 'パッケージにSHA256SUMS.txtがありません。') }
+if (-not (Test-Path $sumsFile)) { Fail (T 'The package is missing SHA256SUMS.txt.' 'Gói cài thiếu tệp SHA256SUMS.txt.' '安装包缺少 SHA256SUMS.txt。' 'パッケージにSHA256SUMS.txtがありません。' 'الحزمة ينقصها ملف SHA256SUMS.txt.') }
 $expected = @{}
 foreach ($line in Get-Content $sumsFile) {
   if ($line -match '^([0-9A-Fa-f]{64})\s+(.+)$') { $expected[$Matches[2].Trim()] = $Matches[1].ToUpper() }
 }
 foreach ($name in @('app.zip', 'install.ps1', 'uninstall.ps1', 'version.txt')) {
   $f = Join-Path $here $name
-  if (-not (Test-Path $f) -or -not $expected.ContainsKey($name)) { Fail ((T 'The package does not match its checksums ({0} is missing).' 'Gói cài không khớp mã kiểm tra (thiếu {0}).' '安装包与校验值不符（缺少 {0}）。' 'パッケージのチェックサムが一致しません（{0}がありません）。') -f $name) }
+  if (-not (Test-Path $f) -or -not $expected.ContainsKey($name)) { Fail ((T 'The package does not match its checksums ({0} is missing).' 'Gói cài không khớp mã kiểm tra (thiếu {0}).' '安装包与校验值不符（缺少 {0}）。' 'パッケージのチェックサムが一致しません（{0}がありません）。' 'الحزمة لا تطابق مجاميعها الاختبارية (الملف {0} مفقود).') -f $name) }
   $actual = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToUpper()
-  if ($actual -ne $expected[$name]) { Fail ((T 'The package does not match its checksums ({0}). Download it again.' 'Gói cài không khớp mã kiểm tra ({0}). Hãy tải lại gói.' '安装包与校验值不符（{0}）。请重新下载。' 'パッケージのチェックサムが一致しません（{0}）。もう一度ダウンロードしてください。') -f $name) }
+  if ($actual -ne $expected[$name]) { Fail ((T 'The package does not match its checksums ({0}). Download it again.' 'Gói cài không khớp mã kiểm tra ({0}). Hãy tải lại gói.' '安装包与校验值不符（{0}）。请重新下载。' 'パッケージのチェックサムが一致しません（{0}）。もう一度ダウンロードしてください。' 'الحزمة لا تطابق مجاميعها الاختبارية ({0}). نزّلها مرة أخرى.') -f $name) }
 }
 $version = (Get-Content (Join-Path $here 'version.txt') -Raw).Trim()
-if ($version -notmatch '^[0-9A-Za-z.\-]+$') { Fail (T 'The version in the package is not valid.' 'Phiên bản trong gói không hợp lệ.' '安装包中的版本号无效。' 'パッケージのバージョン番号が無効です。') }
-Say ((T 'Package verified — version {0}' 'Gói hợp lệ — phiên bản {0}' '安装包校验通过 — 版本 {0}' 'パッケージを検証しました — バージョン{0}') -f $version) 'Green'
+if ($version -notmatch '^[0-9A-Za-z.\-]+$') { Fail (T 'The version in the package is not valid.' 'Phiên bản trong gói không hợp lệ.' '安装包中的版本号无效。' 'パッケージのバージョン番号が無効です。' 'رقم النسخة في الحزمة غير صالح.') }
+Say ((T 'Package verified — version {0}' 'Gói hợp lệ — phiên bản {0}' '安装包校验通过 — 版本 {0}' 'パッケージを検証しました — バージョン{0}' 'تم التحقق من الحزمة — النسخة {0}') -f $version) 'Green'
 Stop-CliRuns
 
 # ---------------------------------------------------------------- install
@@ -328,11 +328,11 @@ $staging = Join-Path $InstallRoot ".staging-$version-$([guid]::NewGuid().ToStrin
 $backup = $null
 $prevCurrent = if (Test-Path (Join-Path $InstallRoot 'current.txt')) { (Get-Content (Join-Path $InstallRoot 'current.txt') -Raw).Trim() } else { '' }
 try {
-  Say (T 'Extracting…' 'Đang giải nén…' '正在解压…' '展開しています…')
+  Say (T 'Extracting…' 'Đang giải nén…' '正在解压…' '展開しています…' 'جارٍ فك الضغط…')
   # .NET extraction: much faster than Expand-Archive on Windows PowerShell 5.1 for the ~1,000 files of the app.
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $here 'app.zip'), $staging)
-  if (-not (Test-Path (Join-Path $staging 'Muse4AI.exe'))) { throw (T 'The package has no Muse4AI.exe' 'Gói thiếu Muse4AI.exe' '安装包中没有 Muse4AI.exe' 'パッケージにMuse4AI.exeがありません') }
+  if (-not (Test-Path (Join-Path $staging 'Muse4AI.exe'))) { throw (T 'The package has no Muse4AI.exe' 'Gói thiếu Muse4AI.exe' '安装包中没有 Muse4AI.exe' 'パッケージにMuse4AI.exeがありません' 'الحزمة لا تحتوي على Muse4AI.exe') }
   if (Test-Path $target) {
     $backup = "$target.bak-$([guid]::NewGuid().ToString('N').Substring(0,6))"
     Move-Item -Path $target -Destination $backup
@@ -343,7 +343,7 @@ try {
   if ($backup) { Remove-Item -Recurse -Force $backup }
 } catch {
   $installError = $_.Exception.Message
-  Say ((T 'Install error: {0}. Restoring…' 'Cài lỗi: {0}. Đang khôi phục…' '安装出错：{0}。正在恢复…' 'インストールエラー：{0}。復元しています…') -f $_.Exception.Message) 'Yellow'
+  Say ((T 'Install error: {0}. Restoring…' 'Cài lỗi: {0}. Đang khôi phục…' '安装出错：{0}。正在恢复…' 'インストールエラー：{0}。復元しています…' 'خطأ في التثبيت: {0}. جارٍ الاستعادة…') -f $_.Exception.Message) 'Yellow'
   if (Test-Path $staging) { Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue }
   if ($backup -and (Test-Path $backup)) {
     if (Test-Path $target) { Remove-Item -Recurse -Force $target -ErrorAction SilentlyContinue }
@@ -355,30 +355,30 @@ try {
     $prevExe = Join-Path $InstallRoot "app-$prevCurrent\Muse4AI.exe"
     if (Test-Path $prevExe) { try { Register-Shortcuts $prevExe } catch {} }
   }
-  Fail ((T 'Installation failed: {0}. The previous version (if any) is unchanged.' 'Không cài được: {0}. Bản cũ (nếu có) vẫn giữ nguyên.' '安装失败：{0}。旧版本（如有）未被更改。' 'インストールに失敗しました：{0}。以前のバージョン（ある場合）は変更されていません。') -f $installError)
+  Fail ((T 'Installation failed: {0}. The previous version (if any) is unchanged.' 'Không cài được: {0}. Bản cũ (nếu có) vẫn giữ nguyên.' '安装失败：{0}。旧版本（如有）未被更改。' 'インストールに失敗しました：{0}。以前のバージョン（ある場合）は変更されていません。' 'فشل التثبيت: {0}. النسخة السابقة (إن وُجدت) لم تتغيّر.') -f $installError)
 }
 
 # Keep exactly one previous version (R22).
 $keepPrev = Get-InstalledVersions | Where-Object { $_.Name -ne "app-$version" } | Select-Object -First 1
 foreach ($d in (Get-InstalledVersions | Where-Object { $_.Name -ne "app-$version" -and (-not $keepPrev -or $_.FullName -ne $keepPrev.FullName) })) {
-  try { Remove-Item -Recurse -Force $d.FullName } catch { Say ((T 'Could not remove old version {0} (skipped).' 'Không xoá được bản cũ {0} (bỏ qua).' '无法删除旧版本 {0}（已跳过）。' '旧バージョン{0}を削除できませんでした（スキップしました）。') -f $d.Name) 'Yellow' }
+  try { Remove-Item -Recurse -Force $d.FullName } catch { Say ((T 'Could not remove old version {0} (skipped).' 'Không xoá được bản cũ {0} (bỏ qua).' '无法删除旧版本 {0}（已跳过）。' '旧バージョン{0}を削除できませんでした（スキップしました）。' 'تعذّرت إزالة النسخة القديمة {0} (تم التخطي).') -f $d.Name) 'Yellow' }
 }
 Get-ChildItem -Path $InstallRoot -Directory -Filter '.staging-*' -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
 Write-FirstLanguage
 # The app is installed at this point; a failure below only costs the Apps entry, never the install.
-try { Save-Tools; Register-Uninstall $version } catch { Say ((T 'Windows Apps entry not added: {0}' 'Chưa thêm được mục trong Ứng dụng của Windows: {0}' '未能添加 Windows 应用列表中的条目：{0}' 'Windowsのアプリ一覧に追加できませんでした：{0}') -f $_.Exception.Message) 'Yellow' }
+try { Save-Tools; Register-Uninstall $version } catch { Say ((T 'Windows Apps entry not added: {0}' 'Chưa thêm được mục trong Ứng dụng của Windows: {0}' '未能添加 Windows 应用列表中的条目：{0}' 'Windowsのアプリ一覧に追加できませんでした：{0}' 'لم يُضَف الإدخال إلى قائمة تطبيقات Windows: {0}') -f $_.Exception.Message) 'Yellow' }
 # The command line is an extra as well: without it the app works the same.
 $cliOnPath = $false
 $cliReady = $false
-try { Save-Cli; $cliReady = $true; $cliOnPath = Register-CliPath } catch { Say ((T 'The muse4ai command line was not set up: {0}' 'Chưa cài được dòng lệnh muse4ai: {0}' '未能设置 muse4ai 命令行：{0}' 'muse4aiコマンドラインを設定できませんでした：{0}') -f $_.Exception.Message) 'Yellow' }
+try { Save-Cli; $cliReady = $true; $cliOnPath = Register-CliPath } catch { Say ((T 'The muse4ai command line was not set up: {0}' 'Chưa cài được dòng lệnh muse4ai: {0}' '未能设置 muse4ai 命令行：{0}' 'muse4aiコマンドラインを設定できませんでした：{0}' 'لم تُعدّ واجهة سطر أوامر muse4ai: {0}') -f $_.Exception.Message) 'Yellow' }
 
 Say ''
-Say ((T 'Installed Muse4AI {0} in {1}' 'Đã cài Muse4AI {0} vào {1}' '已将 Muse4AI {0} 安装到 {1}' 'Muse4AI {0}を{1}にインストールしました') -f $version, $target) 'Green'
-Say (T 'Shortcuts are on the Start Menu and Desktop. Your data and library are kept.' 'Có lối tắt ở Start Menu và Desktop. Dữ liệu và thư viện của anh được giữ nguyên.' '快捷方式已添加到开始菜单和桌面。你的数据和素材库都已保留。' 'スタートメニューとデスクトップにショートカットを作成しました。データとライブラリはそのまま残っています。') 'Gray'
+Say ((T 'Installed Muse4AI {0} in {1}' 'Đã cài Muse4AI {0} vào {1}' '已将 Muse4AI {0} 安装到 {1}' 'Muse4AI {0}を{1}にインストールしました' 'تم تثبيت Muse4AI {0} في {1}') -f $version, $target) 'Green'
+Say (T 'Shortcuts are on the Start Menu and Desktop. Your data and library are kept.' 'Có lối tắt ở Start Menu và Desktop. Dữ liệu và thư viện của anh được giữ nguyên.' '快捷方式已添加到开始菜单和桌面。你的数据和素材库都已保留。' 'スタートメニューとデスクトップにショートカットを作成しました。データとライブラリはそのまま残っています。' 'الاختصارات موجودة في قائمة ابدأ وسطح المكتب. بياناتك ومكتبتك محفوظة.') 'Gray'
 if ($cliOnPath) {
-  Say (T 'Command line: open a new terminal and type  muse4ai --help' 'Dòng lệnh: mở một cửa sổ dòng lệnh mới rồi gõ  muse4ai --help' '命令行：打开新的终端并输入  muse4ai --help' 'コマンドライン：新しいターミナルを開いて  muse4ai --help と入力してください') 'Gray'
+  Say (T 'Command line: open a new terminal and type  muse4ai --help' 'Dòng lệnh: mở một cửa sổ dòng lệnh mới rồi gõ  muse4ai --help' '命令行：打开新的终端并输入  muse4ai --help' 'コマンドライン：新しいターミナルを開いて  muse4ai --help と入力してください' 'سطر الأوامر: افتح طرفية جديدة واكتب  muse4ai --help') 'Gray'
 } elseif ($cliReady) {
-  Say ((T 'Command line: {0}' 'Dòng lệnh: {0}' '命令行：{0}' 'コマンドライン：{0}') -f (Join-Path $InstallRoot 'bin\muse4ai.cmd')) 'Gray'
+  Say ((T 'Command line: {0}' 'Dòng lệnh: {0}' '命令行：{0}' 'コマンドライン：{0}' 'سطر الأوامر: {0}') -f (Join-Path $InstallRoot 'bin\muse4ai.cmd')) 'Gray'
 }
 if (-not $NoLaunch) { Start-Process -FilePath (Join-Path $target 'Muse4AI.exe') }
 exit 0

@@ -75,15 +75,15 @@ export function QueueTile({ job, className }: { job: JobItem; className?: string
           <>
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex size-6 items-center justify-center rounded-full bg-ink/65 text-on-ink backdrop-blur-sm">
-                <Play className="ml-px size-3" fill="currentColor" aria-hidden />
+                <Play className="ms-px size-3" fill="currentColor" aria-hidden />
               </span>
             </span>
-            <span className="absolute bottom-1 right-1">
+            <span className="absolute bottom-1 end-1">
               <Duration ms={first.durationMs} />
             </span>
           </>
         )}
-        {media.length > 1 && <span className="absolute left-1 top-1 rounded-[5px] bg-ink/70 px-1 py-px text-[10px] font-semibold leading-4 text-on-ink">{formatNumber(media.length)}</span>}
+        {media.length > 1 && <span className="absolute start-1 top-1 rounded-[5px] bg-ink/70 px-1 py-px text-[10px] font-semibold leading-4 text-on-ink">{formatNumber(media.length)}</span>}
       </span>
     );
   }
@@ -91,9 +91,9 @@ export function QueueTile({ job, className }: { job: JobItem; className?: string
   if (job.kind === "chat" && job.resultText) {
     const line = plainText(job.resultText).replace(/\s+/g, " ").slice(0, 90);
     return (
-      <span className={cx(base, "items-start justify-start bg-surface p-1.5 text-left")} data-tile="chat">
-        <MessageSquare className="absolute right-1 top-1 size-3 text-ink-3" aria-hidden />
-        <span className="line-clamp-3 pr-3 text-[10.5px] leading-[14px] text-ink-2">{line}</span>
+      <span className={cx(base, "items-start justify-start bg-surface p-1.5 text-start")} data-tile="chat">
+        <MessageSquare className="absolute end-1 top-1 size-3 text-ink-3" aria-hidden />
+        <span className="line-clamp-3 pe-3 text-[10.5px] leading-[14px] text-ink-2">{line}</span>
       </span>
     );
   }
@@ -170,7 +170,7 @@ export const QueueRow = memo(function QueueRow({ job: j, account: acc, selected,
           onToggle(j.id);
         }
       }}
-      className={cx("absolute inset-x-0 cursor-default border-b border-line px-3 transition-colors duration-100 hover:bg-surface/70 focus:bg-surface/80 focus:outline-none", selected && "bg-accent-soft hover:bg-accent-soft", narrow ? "flex items-center gap-3" : `grid ${GRID} items-center`)}
+      className={cx("absolute inset-x-0 cursor-default border-b border-sine px-3 transition-colors duration-100 hover:bg-surface/70 focus:bg-surface/80 focus:outline-none", selected && "bg-accent-soft hover:bg-accent-soft", narrow ? "flex items-center gap-3" : `grid ${GRID} items-center`)}
       style={{ top, height }}
     >
       <span onClick={(e) => e.stopPropagation()} className="flex items-center">
@@ -189,7 +189,7 @@ export const QueueRow = memo(function QueueRow({ job: j, account: acc, selected,
         </div>
       ) : (
         <>
-          <div className="min-w-0 pr-4">
+          <div className="min-w-0 pe-4">
             <div className="line-clamp-2 text-[0.94rem] leading-5 text-ink" title={title}>
               {title}
             </div>
@@ -209,7 +209,7 @@ export const QueueRow = memo(function QueueRow({ job: j, account: acc, selected,
             <span className="truncate text-sm text-ink-2">{who}</span>
           </span>
           <span className="font-mono text-xs text-ink-2">{formatTime(j.createdAt)}</span>
-          <Elapsed job={j} className="text-right font-mono text-xs text-ink-2" />
+          <Elapsed job={j} className="text-end font-mono text-xs text-ink-2" />
         </>
       )}
     </div>
@@ -263,7 +263,7 @@ export function QuickPreview({ job, account, anchor, onEnter, onLeave }: { job: 
       data-quick-preview={job.id}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
-      className="glass-strong fixed z-[60] flex flex-col overflow-hidden rounded-lg shadow-xl"
+      className="glass-strong fixed z-[60] flex flex-col overflow-hidden rounded-sg shadow-xl"
       style={{ width: PREVIEW_W, top: pos?.top ?? -9999, left: pos?.left ?? -9999, visibility: pos ? "visible" : "hidden" }}
     >
       {first ? (
@@ -279,11 +279,11 @@ export function QuickPreview({ job, account, anchor, onEnter, onLeave }: { job: 
             ) : (
               <img src={thumbUrl(first.id)} alt="" decoding="async" className="size-full object-contain" data-preview="image" />
             )}
-            {media.length > 1 && <span className="absolute left-2 top-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs font-semibold text-on-ink">{t("{n} tệp", { n: formatNumber(media.length) })}</span>}
+            {media.length > 1 && <span className="absolute start-2 top-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs font-semibold text-on-ink">{t("{n} tệp", { n: formatNumber(media.length) })}</span>}
           </div>
         )
       ) : answer ? (
-        <div className="max-h-[240px] overflow-hidden border-b border-line px-4 pt-3" data-preview="chat">
+        <div className="max-h-[240px] overflow-hidden border-b border-sine px-4 pt-3" data-preview="chat">
           <AnswerBody text={answer} clamp={false} links={false} className="gap-2 text-sm leading-6" />
         </div>
       ) : job.state === "failed" || job.state === "needs_review" ? (
@@ -336,7 +336,7 @@ export function QuickPreview({ job, account, anchor, onEnter, onLeave }: { job: 
           )}
           {job.assets.length > 0 && <span>{docs > 0 && media.length > 0 ? t("{media} tệp + {docs} tài liệu", { media: formatNumber(media.length), docs: formatNumber(docs) }) : t("{n} tệp", { n: formatNumber(job.assets.length) })}</span>}
         </div>
-        <div className="flex items-center justify-between border-t border-line pt-2 text-xs text-ink-3">
+        <div className="flex items-center justify-between border-t border-sine pt-2 text-xs text-ink-3">
           <span>{t("Bấm để xem chi tiết")}</span>
           <kbd className="rounded bg-ink/6 px-1.5 py-0.5 font-sans text-[10px] text-ink-2">Enter</kbd>
         </div>

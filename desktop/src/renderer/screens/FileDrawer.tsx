@@ -168,7 +168,7 @@ export function FileDrawer({
             <Button variant="ghost" disabled={saving} onClick={() => (dirty ? setAskDiscard(true) : stopEditing())}>
               {t("Huỷ")}
             </Button>
-            <span className="ml-auto self-center text-xs text-ink-2" role="status">
+            <span className="ms-auto self-center text-xs text-ink-2" role="status">
               {saving ? (hasAccount ? t("Đang ghi lên Muse và kiểm lại…") : t("Đang lưu…")) : t("{chars} ký tự · {size}", { chars: formatNumber(charCount(body)), size: formatBytes(bytes) })}
             </span>
           </>
@@ -184,7 +184,7 @@ export function FileDrawer({
                 {t("Chép")}
               </Button>
             )}
-            <span className="ml-auto self-center font-mono text-xs text-ink-2">{formatBytes(file.size)}</span>
+            <span className="ms-auto self-center font-mono text-xs text-ink-2">{formatBytes(file.size)}</span>
           </>
         ) : undefined
       }

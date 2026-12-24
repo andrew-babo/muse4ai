@@ -39,7 +39,7 @@ export function ProxyPicker({
   const note = picked && picked.proxy.id !== current ? sharedProxyNote(picked.users) : null;
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex max-h-[264px] flex-col gap-1.5 overflow-y-auto pr-1" role="radiogroup" aria-label={label}>
+      <ul className="flex max-h-[264px] flex-col gap-1.5 overflow-y-auto pe-1" role="radiogroup" aria-label={label}>
         {choices.map(({ proxy: p, users }) => {
           const on = value === p.id;
           return (
@@ -49,7 +49,7 @@ export function ProxyPicker({
                 role="radio"
                 aria-checked={on}
                 onClick={() => onChange(p.id)}
-                className={cx("flex w-full items-center gap-3 rounded-[12px] px-3 py-2 text-left transition-colors", on ? "bg-accent-soft ring-1 ring-accent" : "bg-ink/4 hover:bg-ink/6")}
+                className={cx("flex w-full items-center gap-3 rounded-[12px] px-3 py-2 text-start transition-colors", on ? "bg-accent-soft ring-1 ring-accent" : "bg-ink/4 hover:bg-ink/6")}
               >
                 <span className={cx("size-2 shrink-0 rounded-full", p.health === "healthy" ? "bg-ok" : p.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
                 <span className="min-w-0 flex-1">

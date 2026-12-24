@@ -3,12 +3,13 @@ import { collect } from "../scripts/i18n/extract";
 import { routeByPath } from "./routes";
 import { HOME } from "./copy";
 import { pick, registerLocale } from "./i18n";
+import ar from "./locales/ar";
 import ja from "./locales/ja";
 import zh from "./locales/zh";
 
-// Build 5.2: Chinese and Japanese visitors must never get an English sentence in the middle of a translated page.
-describe("Chinese and Japanese dictionaries", () => {
-  for (const [locale, dict] of [["zh", zh], ["ja", ja]] as const) {
+// Build 5.2: Chinese, Japanese and Arabic visitors must never get an English sentence in the middle of a translated page.
+describe("Chinese, Japanese and Arabic dictionaries", () => {
+  for (const [locale, dict] of [["zh", zh], ["ja", ja], ["ar", ar]] as const) {
     it(`${locale}: every website and guide string without an inline translation has one in the dictionary`, () => {
       const missing = [...collect(locale).keys()].filter((en) => !dict[en]?.trim());
       expect(missing).toEqual([]);
@@ -23,7 +24,7 @@ describe("Chinese and Japanese dictionaries", () => {
       expect(HOME.mediaLocale(locale)).toBe("en");
       for (const path of ["/docs/install", "/use-cases/short-ads", "/agents/cursor"]) {
         const route = routeByPath(path); expect(route).toBeDefined();
-        expect(pick(route!.title, locale)).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+        expect(pick(route!.title, locale)).toMatch(locale === "ar" ? /[\u0600-\u06ff]/ : /[\u3040-\u30ff\u4e00-\u9fff]/);
       }
       for (const s of HOME.showcase.en) expect(pick({ en: s.label, vi: s.label }, locale)).not.toBe(s.label);
     });

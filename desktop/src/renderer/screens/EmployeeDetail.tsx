@@ -254,7 +254,7 @@ function BackLink() {
 function Header({ employee: e, now, onSwap }: { employee: EmployeeView; now: number; onSwap: () => void }) {
   const status = employeeStatusLabel(e.status);
   return (
-    <section className="glass-card flex flex-wrap items-start gap-x-8 gap-y-4 rounded-lg p-5" aria-label={e.name}>
+    <section className="glass-card flex flex-wrap items-start gap-x-8 gap-y-4 rounded-sg p-5" aria-label={e.name}>
       <div className="flex min-w-[260px] flex-1 items-start gap-4">
         <EmployeeAvatar avatar={e.avatar} size={64} />
         <div className="min-w-0 flex-1">
@@ -370,7 +370,7 @@ function Notices({ employee: e, busy, onSwap, onSync }: { employee: EmployeeView
 function Card({ card, onOpen }: { card: ProfileCard; onOpen: (edit: boolean) => void }) {
   const title = CARD_TITLE[card.path] ?? card.path;
   return (
-    <section className="glass-card flex min-h-[188px] min-w-0 flex-col rounded-lg p-5" aria-label={title}>
+    <section className="glass-card flex min-h-[188px] min-w-0 flex-col rounded-sg p-5" aria-label={title}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-md font-semibold text-ink">{title}</h2>
         <span className="font-mono text-xs text-ink-2">{card.path}</span>
@@ -409,13 +409,13 @@ function Card({ card, onOpen }: { card: ProfileCard; onOpen: (edit: boolean) => 
 
 function Block({ title, count, aside, children }: { title: string; count?: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="glass-card rounded-lg p-5">
+    <section className="glass-card rounded-sg p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-md font-semibold text-ink">
           {title}
           {/* A real space keeps the heading's name readable ("Skill 2", not "Skill2"). */}
           {count !== undefined && " "}
-          {count !== undefined && <span className="ml-1 font-mono text-sm font-normal text-ink-2">{count}</span>}
+          {count !== undefined && <span className="ms-1 font-mono text-sm font-normal text-ink-2">{count}</span>}
         </h2>
         {aside}
       </div>
@@ -433,7 +433,7 @@ function Skills({ detail, onOpen }: { detail: Detail; onOpen: (path: string) => 
         <ul className="flex flex-col gap-1" aria-label={t("Skill")}>
           {detail.skills.map((s) => (
             <li key={s.dir}>
-              <button type="button" onClick={() => onOpen(s.path)} className="flex w-full items-start gap-3 rounded-[12px] px-3 py-2 text-left hover:bg-ink/4 focus-visible:ring-2 focus-visible:ring-accent" aria-label={t("Mở skill {name}", { name: s.name })}>
+              <button type="button" onClick={() => onOpen(s.path)} className="flex w-full items-start gap-3 rounded-[12px] px-3 py-2 text-start hover:bg-ink/4 focus-visible:ring-2 focus-visible:ring-accent" aria-label={t("Mở skill {name}", { name: s.name })}>
                 <Sparkles className="mt-0.5 size-4 shrink-0 text-ink-2" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-ink">{s.name}</span>
@@ -576,7 +576,7 @@ function Files({ files, employee: e, onOpen }: { files: FileView[]; employee: Em
                   {s.path}
                 </span>
                 <Pill tone="attention">{t(SKIP_REASON_LABEL[s.reason])}</Pill>
-                <span className="w-[72px] shrink-0 text-right font-mono text-xs text-ink-2">{formatBytes(s.size)}</span>
+                <span className="w-[72px] shrink-0 text-end font-mono text-xs text-ink-2">{formatBytes(s.size)}</span>
               </li>
             ))}
           </ul>
@@ -597,11 +597,11 @@ function FileGroup({ title, note, files, onOpen }: { title: string; note?: strin
       <ul className="flex flex-col" aria-label={title}>
         {files.slice(0, limit).map((f) => (
           <li key={f.path}>
-            <button type="button" onClick={() => onOpen(f.path)} className="flex w-full items-center gap-3 rounded-[10px] px-3 py-1.5 text-left text-sm hover:bg-ink/4 focus-visible:ring-2 focus-visible:ring-accent">
+            <button type="button" onClick={() => onOpen(f.path)} className="flex w-full items-center gap-3 rounded-[10px] px-3 py-1.5 text-start text-sm hover:bg-ink/4 focus-visible:ring-2 focus-visible:ring-accent">
               <span className="min-w-0 flex-1 truncate font-mono text-ink" title={f.path}>
                 {f.path}
               </span>
-              <span className="w-[72px] shrink-0 text-right font-mono text-xs text-ink-2">{formatBytes(f.size)}</span>
+              <span className="w-[72px] shrink-0 text-end font-mono text-xs text-ink-2">{formatBytes(f.size)}</span>
             </button>
           </li>
         ))}
@@ -702,7 +702,7 @@ function Settings({ employee: e, onDetach, onRemove }: { employee: EmployeeView;
           ]}
         />
       </div>
-      <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-sine pt-4">
         {e.accountId && (
           <Button icon={<Unlink className="size-4" />} disabled={e.status === "swapping" || e.status === "syncing"} onClick={onDetach}>
             {t("Gỡ tài khoản")}

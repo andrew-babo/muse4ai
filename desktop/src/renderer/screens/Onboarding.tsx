@@ -38,7 +38,7 @@ export function Onboarding() {
             <h1 className="text-xl font-semibold tracking-tight text-ink">{t("Chào anh, mình bắt đầu nhé")}</h1>
             <p className="text-base text-ink-2">{t("Bốn bước ngắn, khoảng hai phút.")}</p>
           </div>
-          <LanguageSwitch origin="onboarding" className="ml-auto" compact />
+          <LanguageSwitch origin="onboarding" className="ms-auto" compact />
         </div>
         <ol className="mt-8 flex items-center gap-3" aria-label={t("Các bước")}>
           {STEPS.map((label, i) => (
@@ -49,11 +49,11 @@ export function Onboarding() {
             </li>
           ))}
         </ol>
-        <div className="glass mt-6 rounded-lg p-7">
+        <div className="glass mt-6 rounded-sg p-7">
           {step === 0 && (
             <div className="flex flex-col gap-4">
               <h2 className="text-lg font-semibold text-ink">{t("Trước khi dùng")}</h2>
-              <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-2">
+              <ul className="list-disc space-y-2 ps-5 text-base leading-relaxed text-ink-2">
                 <li>{t("Muse4AI điều khiển trang web Muse thay anh. Đây không phải cách kết nối chính thức của Muse; Muse có thể giới hạn hoặc khoá tài khoản. Nên dùng tài khoản phụ.")}</li>
                 <li>{t("Em dừng ngay khi gặp hạn mức, yêu cầu xác minh hoặc vùng không hỗ trợ — không tìm cách vượt.")}</li>
                 <li>{t("Mọi thứ nằm trên máy này: hàng chờ, thư viện, phiên đăng nhập. Em không lưu mật khẩu Muse.")}</li>
