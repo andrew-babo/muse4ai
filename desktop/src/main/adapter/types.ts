@@ -105,7 +105,7 @@ export interface MuseAdapter {
   /** Reconcile without remote ref: look for a recent thread whose first message equals the sent text (R12). */
   findByPrompt(spec: SubmitSpec, since: number): Promise<string | null>;
   readQuota(): Promise<Quota>;
-  exitIp(): Promise<{ ip: string; country: string | null }>;
+  exitIp(): Promise<{ ip: string | null; country: string | null }>;
   dispose(): void;
   /** Optional until a driver supplies durable turn attribution; absent means gated. */
   identity?(signal?: AbortSignal): Promise<string | null>;

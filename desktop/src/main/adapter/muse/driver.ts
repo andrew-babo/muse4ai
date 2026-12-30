@@ -76,7 +76,7 @@ export interface PageCtl {
 
 export interface DriverDeps {
   page: () => PageCtl;
-  exitIp: () => Promise<{ ip: string; country: string | null }>;
+  exitIp: () => Promise<{ ip: string | null; country: string | null }>;
   /** Account-wide send pacing shared with HTTP, before the durable send intent; the turn it returns ends at the click (R101). */
   beforeSend?: (signal: AbortSignal) => Promise<SendTurn | void>;
   now?: () => number;
@@ -920,7 +920,7 @@ export class MuseDriver implements MuseAdapter {
     }
   }
 
-  exitIp(): Promise<{ ip: string; country: string | null }> {
+  exitIp(): Promise<{ ip: string | null; country: string | null }> {
     return this.d.exitIp();
   }
 

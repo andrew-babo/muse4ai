@@ -411,6 +411,19 @@ describe("accounts and proxies", () => {
     expect(updates.length).toBeGreaterThanOrEqual(6);
   });
 
+  it("keeps a healthy proxy and prior exit metadata when IPinfo is unavailable", async () => {
+    h = makeHarness();
+    h.coord.importProxies("1.1.1.1:80:u:p");
+    const p = h.repo.listProxies()[0];
+    h.repo.updateProxy(p.id, { exitIpMasked: "1.1.•••.•4", country: "US" });
+    h.proxyTest.set(p.id, { ok: true, latencyMs: 120 });
+    await h.coord.testProxy(p.id);
+    const out = h.repo.getProxy(p.id)!;
+    expect(out.health).toBe("healthy");
+    expect(out.exitIpMasked).toBe("1.1.•••.•4");
+    expect(out.country).toBe("US");
+  });
+
   it("AC-SEC-01: canary proxy password never reaches the database file or logs", async () => {
     h = makeHarness();
     h.coord.importProxies("9.9.9.9:3128:canaryuser:CANARY-PX-7731");
