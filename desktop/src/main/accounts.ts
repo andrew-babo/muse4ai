@@ -738,7 +738,7 @@ export class AccountManager implements AccountUi {
     if (!proxy) throw new Error("Tài khoản chưa có proxy");
     const creds = this.host.creds(proxy.id);
     const reach = await this.proxyRequest(s, creds, MUSE.home);
-    if (reach.status === 407 || reach.status >= 500) throw new Error(`HTTP ${reach.status}`);
+    if (reach.status === 403 || reach.status === 407 || reach.status >= 500) throw new Error(`HTTP ${reach.status}`);
     try {
       const r = await this.proxyRequest(s, creds, MUSE.ipCheck);
       if (r.status !== 200) return { ip: null, country: null };
@@ -758,7 +758,7 @@ export class AccountManager implements AccountUi {
     const t0 = Date.now();
     try {
       const reach = await this.proxyRequest(s, creds, MUSE.home);
-      if (reach.status === 407 || reach.status >= 500) return { ok: false, error: `HTTP ${reach.status}` };
+      if (reach.status === 403 || reach.status === 407 || reach.status >= 500) return { ok: false, error: `HTTP ${reach.status}` };
       try {
         const meta = await this.proxyRequest(s, creds, MUSE.ipCheck);
         if (meta.status === 200) {
