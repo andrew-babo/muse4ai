@@ -276,7 +276,8 @@ export function pickProjectId(raw: unknown, name: string = VIBES.projectName): s
 }
 
 const REFUSED_RE = /policy|safety|violat|not allowed|inappropriate|guideline|prohibited|blocked content|community standards/i;
-const QUOTA_RE = /limit|quota|too many|rate|exceeded|credits?/i;
+// Word boundaries: "rate" must not match generate/moderated/accelerate, nor "limit" match unlimited.
+const QUOTA_RE = /\b(?:limits?|limited|quota|too many|rate|exceeded|credits?)\b/i;
 
 export interface ClassifiedError {
   cls: ErrorClass;
