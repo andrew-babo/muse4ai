@@ -152,7 +152,7 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
   const [exitIpAgeNow, setExitIpAgeNow] = useState(() => Date.now());
   const exitIpRequestId = useRef(0);
   const proxyKey = proxy ? accountExitIpProxyKey(proxy) : null;
-  const visibleExitIp = exitIp?.proxyKey === proxyKey ? exitIp : null;
+  const visibleExitIp = proxy?.health === "healthy" && exitIp?.proxyKey === proxyKey ? exitIp : null;
   useEffect(() => {
     const requestId = ++exitIpRequestId.current;
     setCheckingExitIp(false);
