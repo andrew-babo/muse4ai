@@ -149,11 +149,25 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
   const [checking, setChecking] = useState(false);
   const [checkingExitIp, setCheckingExitIp] = useState(false);
   const [exitIp, setExitIp] = useState<AccountExitIpView | null>(null);
+  const [exitIpAgeNow, setExitIpAgeNow] = useState(() => Date.now());
+  const exitIpRequestId = useRef(0);
   const proxyKey = proxy ? accountExitIpProxyKey(proxy) : null;
+  const visibleExitIp = exitIp?.proxyKey === proxyKey ? exitIp : null;
   useEffect(() => {
+    const requestId = ++exitIpRequestId.current;
+    setCheckingExitIp(false);
     const cached = proxy ? accountExitIpCache.get(proxy.id) : undefined;
     setExitIp(cached && cached.proxyKey === proxyKey && cached.checkedAt + EXIT_IP_CACHE_TTL_MS > Date.now() ? cached : null);
+    return () => {
+      if (exitIpRequestId.current === requestId) exitIpRequestId.current++;
+    };
   }, [proxy?.id, proxyKey]);
+  useEffect(() => {
+    if (!visibleExitIp?.ip) return;
+    setExitIpAgeNow(Date.now());
+    const timer = window.setInterval(() => setExitIpAgeNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [visibleExitIp?.checkedAt]);
   const checkExitIp = async () => {
     if (!proxy || proxy.health !== "healthy") return;
     const cached = accountExitIpCache.get(proxy.id);
@@ -161,15 +175,20 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
       setExitIp(cached);
       return;
     }
+    const requestId = ++exitIpRequestId.current;
     setCheckingExitIp(true);
     try {
       const result = await act<{ ip: string | null; country: string | null }>("account.exitIp", { id: a.id });
-      if (!result) return;
+      if (requestId !== exitIpRequestId.current) return;
+      if (!result) {
+        setExitIp({ ip: null, country: null, checkedAt: Date.now(), proxyKey: proxyKey! });
+        return;
+      }
       const checked = { ...result, checkedAt: Date.now(), proxyKey: proxyKey! };
       setExitIp(checked);
       if (result.ip) accountExitIpCache.set(proxy.id, checked);
     } finally {
-      setCheckingExitIp(false);
+      if (requestId === exitIpRequestId.current) setCheckingExitIp(false);
     }
   };
   const needsLogin = a.state === "new" || a.state === "needs_login";
@@ -252,17 +271,17 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
                   disabled={checkingExitIp || proxy.health !== "healthy"}
                   onClick={() => void checkExitIp()}
                 >
-                  {checkingExitIp ? t("Đang truy vấn…") : !exitIp ? t("Xem IP ra") : exitIp.ip ? t("Xem lại IP ra") : t("Thử lại IP")}
+                  {checkingExitIp ? t("Đang truy vấn…") : !visibleExitIp ? t("Xem IP ra") : visibleExitIp.ip ? t("Xem lại IP ra") : t("Thử lại IP")}
                 </Button>
               </div>
               <dd className="mt-1 break-all font-mono text-xs text-ink">
-                {checkingExitIp ? t("Đang truy vấn…") : !exitIp ? "—" : exitIp.ip ? `${exitIp.ip}${exitIp.country ? ` · ${exitIp.country}` : ""}` : t("Tạm thời không khả dụng")}
+                {checkingExitIp ? t("Đang truy vấn…") : !visibleExitIp ? "—" : visibleExitIp.ip ? `${visibleExitIp.ip}${visibleExitIp.country ? ` · ${visibleExitIp.country}` : ""}` : t("Tạm thời không khả dụng")}
               </dd>
-              {exitIp?.ip && (
+              {visibleExitIp?.ip && (
                 <dd className="mt-0.5 text-xs text-ink-3">
-                  {Date.now() - exitIp.checkedAt < 60_000
+                  {exitIpAgeNow - visibleExitIp.checkedAt < 60_000
                     ? t("Cập nhật vừa xong")
-                    : t("Cập nhật {minutes} phút trước", { minutes: Math.floor((Date.now() - exitIp.checkedAt) / 60_000) })}
+                    : t("Cập nhật {minutes} phút trước", { minutes: Math.floor((exitIpAgeNow - visibleExitIp.checkedAt) / 60_000) })}
                 </dd>
               )}
             </div>
