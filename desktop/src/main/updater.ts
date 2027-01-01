@@ -13,7 +13,6 @@ import {
   rollbackCheck,
   staleInstallers,
   UPDATE_LIMITS,
-  type DownloadState,
   type RollbackCheck,
   type UpdateManifest,
   type UpdateNote,
@@ -82,12 +81,39 @@ interface Pending {
 
 const PROGRESS_EVERY_MS = 300;
 
+/** Transport failures may reconnect; disk, protocol, size and checksum failures must not be retried. */
+class DownloadTransportError extends UpdateError {
+  constructor(code: "timeout" | "network" | "truncated", readonly detail: string) {
+    super("Tải bị gián đoạn — kiểm tra mạng rồi thử lại", code);
+  }
+}
+
+/** Settle even if a transport does not reject promptly when aborted. Late replies are handled by the caller. */
+function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
+async function transfer<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  try {
+    return await abortable(work, signal);
+  } catch (e) {
+    if (signal.aborted) throw signal.reason;
+    throw new DownloadTransportError("network", String(e));
+  }
+}
+
 export class Updater {
   private checking = false;
   private checkedAt: number | null = null;
   private error: string | null = null;
   private latest: UpdateManifest | null = null;
-  private dl: { state: DownloadState; received: number; total: number; error: string | null } = { state: "idle", received: 0, total: 0, error: null };
+  private dl: UpdateStatus["download"] = { state: "idle", received: 0, total: 0, error: null };
+  private downloading: Promise<UpdateStatus> | null = null;
   private abort: AbortController | null = null;
   private notified: string | null = null;
   private justUpdated: { from: string; notes: UpdateNote[] } | null = null;
@@ -299,7 +325,17 @@ export class Updater {
   }
 
   /** AC-UPD-05 — stream to a .part file with progress, check size + SHA-256, then rename; any mismatch deletes it. */
-  async download(): Promise<UpdateStatus> {
+  download(): Promise<UpdateStatus> {
+    // Cover asynchronous preflight too: two clicks must never open the same .part file for writing twice.
+    if (this.downloading) return this.downloading;
+    const task = this.downloadInstaller();
+    this.downloading = task;
+    const clear = () => { if (this.downloading === task) this.downloading = null; };
+    void task.then(clear, clear);
+    return task;
+  }
+
+  private async downloadInstaller(): Promise<UpdateStatus> {
     const { file, m } = this.target();
     if (this.dl.state === "downloading" || this.dl.state === "verifying") return this.status();
     await this.adoptVerifiedDownload();
@@ -316,26 +352,92 @@ export class Updater {
     this.abort = ctl;
     this.dl = { state: "downloading", received: 0, total: m.bytes, error: null };
     this.changed();
-    const hash = createHash("sha256");
+    let hash = createHash("sha256");
     let fd: number | null = null;
     let last = 0;
     try {
       fs.mkdirSync(this.d.updatesDir, { recursive: true });
       fd = fs.openSync(part, "w");
-      const res = await this.d.fetch(m.url, { signal: ctl.signal, headers: { "User-Agent": `Muse4AI/${this.d.version}` } });
-      if (!res.ok || !res.body) throw new UpdateError(`Máy chủ trả mã ${res.status}`, "http");
-      const reader = res.body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (!value?.length) continue;
-        if (this.dl.received + value.length > m.bytes) throw new UpdateError("Tệp tải về lớn hơn dự kiến — đã huỷ", "size");
-        fs.writeSync(fd, value);
-        hash.update(value);
-        this.dl.received += value.length;
-        if (this.now() - last >= PROGRESS_EVERY_MS) {
-          last = this.now();
+      for (let attempt = 0; ; attempt++) {
+        if (ctl.signal.aborted) throw ctl.signal.reason;
+        const request = new AbortController();
+        const cancel = () => request.abort(ctl.signal.reason);
+        ctl.signal.addEventListener("abort", cancel, { once: true });
+        let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+        const expire = () => request.abort(new DownloadTransportError("timeout", "No response or download progress"));
+        let timer = setTimeout(expire, UPDATE_LIMITS.downloadResponseMs);
+        const armIdle = () => {
+          clearTimeout(timer);
+          timer = setTimeout(expire, UPDATE_LIMITS.downloadIdleMs);
+        };
+        let retry = false;
+        try {
+          const offset = this.dl.received;
+          const headers: Record<string, string> = { "User-Agent": `Muse4AI/${this.d.version}` };
+          if (offset > 0) headers.Range = `bytes=${offset}-`;
+          const fetching = this.d.fetch(m.url, { signal: request.signal, headers });
+          // A late response from a transport that ignored abort must not keep an abandoned connection alive.
+          void fetching.then((res) => { if (request.signal.aborted) void res.body?.cancel().catch(() => undefined); }, () => undefined);
+          const res = await transfer(fetching, request.signal);
+          reader = res.body?.getReader() ?? null;
+          if (!res.ok || !reader) throw new UpdateError(`Máy chủ trả mã ${res.status}`, "http");
+          if (res.status === 206) {
+            // Append only an exact range of the manifest's immutable installer; final SHA-256 still checks all bytes.
+            const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(res.headers.get("content-range") ?? "");
+            if (!range || Number(range[1]) !== offset || Number(range[2]) !== m.bytes - 1 || Number(range[3]) !== m.bytes) {
+              throw new UpdateError("Tệp tải về không khớp mã kiểm tra — đã xoá, hãy tải lại", "range");
+            }
+          } else if (res.status === 200) {
+            if (offset > 0) {
+              // Range ignored: a full body must replace the prefix, never be appended to it.
+              fs.closeSync(fd);
+              fd = fs.openSync(part, "w");
+              hash = createHash("sha256");
+              this.dl.received = 0;
+              this.changed();
+            }
+          } else throw new UpdateError(`Máy chủ trả mã ${res.status}`, "http");
+          armIdle();
+          for (;;) {
+            const { done, value } = await transfer(reader.read(), request.signal);
+            if (ctl.signal.aborted) throw ctl.signal.reason;
+            if (done) break;
+            if (!value?.length) continue;
+            if (this.dl.received + value.length > m.bytes) throw new UpdateError("Tệp tải về lớn hơn dự kiến — đã huỷ", "size");
+            fs.writeSync(fd, value);
+            hash.update(value);
+            this.dl.received += value.length;
+            armIdle();
+            const reconnected = !!this.dl.retry;
+            delete this.dl.retry;
+            if (reconnected || this.now() - last >= PROGRESS_EVERY_MS) {
+              last = this.now();
+              this.changed();
+            }
+          }
+          if (this.dl.received !== m.bytes) throw new DownloadTransportError("truncated", "Response ended before the installer was complete");
+        } catch (e) {
+          if (ctl.signal.aborted) throw ctl.signal.reason;
+          if (!(e instanceof DownloadTransportError) || attempt >= UPDATE_LIMITS.downloadRetryDelaysMs.length) throw e;
+          this.dl.retry = { attempt: attempt + 1, max: UPDATE_LIMITS.downloadRetryDelaysMs.length };
+          this.d.log("warn", "update download reconnecting", { version: m.version, received: this.dl.received, attempt: attempt + 1, code: e.code, detail: e.detail });
           this.changed();
+          retry = true;
+        } finally {
+          clearTimeout(timer);
+          ctl.signal.removeEventListener("abort", cancel);
+          request.abort();
+          if (reader) {
+            void reader.cancel().catch(() => undefined);
+            reader.releaseLock();
+          }
+        }
+        if (!retry) break;
+        let pause: NodeJS.Timeout | undefined;
+        try {
+          await abortable(new Promise<void>((resolve) => { pause = setTimeout(resolve, UPDATE_LIMITS.downloadRetryDelaysMs[attempt]); }), ctl.signal);
+        } finally {
+          clearTimeout(pause);
         }
       }
       fs.closeSync(fd);
@@ -357,13 +459,13 @@ export class Updater {
         }
       }
       fs.rmSync(part, { force: true });
-      if (ctl.signal.aborted && !(e instanceof UpdateError)) {
+      if (ctl.signal.aborted) {
         this.dl = { state: "idle", received: 0, total: 0, error: null };
         this.d.log("info", "update download cancelled", { version: m.version });
       } else {
         const msg = e instanceof UpdateError ? e.message : "Tải bị gián đoạn — kiểm tra mạng rồi thử lại";
+        this.d.log("warn", "update download failed", { version: m.version, received: this.dl.received, error: msg, code: e instanceof UpdateError ? e.code : undefined, detail: e instanceof DownloadTransportError ? e.detail : e instanceof UpdateError ? undefined : String(e) });
         this.dl = { state: "error", received: 0, total: m.bytes, error: msg };
-        this.d.log("warn", "update download failed", { version: m.version, error: msg, detail: e instanceof UpdateError ? undefined : String(e) });
       }
     } finally {
       if (this.abort === ctl) this.abort = null;
