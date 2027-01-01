@@ -23,6 +23,13 @@ import { ExecutionBlock } from "./Execution";
 import { t, tc } from "@shared/i18n";
 
 // S07 roster · S07a add · S07b preview · S07c takeover/login · S07d remove (AC-ACC-*).
+const EXIT_IP_CACHE_TTL_MS = 30 * 60_000;
+type AccountExitIpView = { ip: string | null; country: string | null; checkedAt: number; proxyKey: string };
+const accountExitIpCache = new Map<string, AccountExitIpView>();
+
+function accountExitIpProxyKey(proxy: Proxy): string {
+  return JSON.stringify([proxy.scheme, proxy.host, proxy.port, proxy.hasAuth]);
+}
 
 export function Accounts() {
   const r = useRoute();
@@ -140,7 +147,31 @@ export function Accounts() {
 function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onProxy, onRemove, onTakeover }: { account: Account; proxy: Proxy | null; sharedWith: string[]; highlight: boolean; onRename: () => void; onProxy: () => void; onRemove: () => void; onTakeover: () => void }) {
   const st = accountStatus(a);
   const [checking, setChecking] = useState(false);
-  const [ip, setIp] = useState<string | null>(null);
+  const [checkingExitIp, setCheckingExitIp] = useState(false);
+  const [exitIp, setExitIp] = useState<AccountExitIpView | null>(null);
+  const proxyKey = proxy ? accountExitIpProxyKey(proxy) : null;
+  useEffect(() => {
+    const cached = proxy ? accountExitIpCache.get(proxy.id) : undefined;
+    setExitIp(cached && cached.proxyKey === proxyKey && cached.checkedAt + EXIT_IP_CACHE_TTL_MS > Date.now() ? cached : null);
+  }, [proxy?.id, proxyKey]);
+  const checkExitIp = async () => {
+    if (!proxy || proxy.health !== "healthy") return;
+    const cached = accountExitIpCache.get(proxy.id);
+    if (cached && cached.proxyKey === proxyKey && cached.checkedAt + EXIT_IP_CACHE_TTL_MS > Date.now()) {
+      setExitIp(cached);
+      return;
+    }
+    setCheckingExitIp(true);
+    try {
+      const result = await act<{ ip: string | null; country: string | null }>("account.exitIp", { id: a.id });
+      if (!result) return;
+      const checked = { ...result, checkedAt: Date.now(), proxyKey: proxyKey! };
+      setExitIp(checked);
+      if (result.ip) accountExitIpCache.set(proxy.id, checked);
+    } finally {
+      setCheckingExitIp(false);
+    }
+  };
   const needsLogin = a.state === "new" || a.state === "needs_login";
   const caps = (Object.keys(CAPABILITY_LABEL) as CapabilityKey[]).filter((k) => !k.startsWith("vibes.") && a.capabilities[k]);
   const qv = quotaView(a.quota, Date.now());
@@ -176,14 +207,6 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
               },
             },
             { label: t("Đọc hạn mức Muse"), icon: <Gauge className="size-4" />, onSelect: () => void act("account.readQuota", { id: a.id }, t("Đã cập nhật hạn mức")) },
-            {
-              label: t("Xem IP ra của proxy"),
-              icon: <Globe className="size-4" />,
-              onSelect: async () => {
-                const r = await act<{ ip: string | null; country: string | null }>("account.exitIp", { id: a.id });
-                if (r) setIp(`${r.ip ?? "?"}${r.country ? ` · ${r.country}` : ""}`);
-              },
-            },
             { label: "", separator: true },
             a.state === "paused" ? { label: t("Tiếp tục nhận việc"), icon: <Play className="size-4" />, onSelect: () => void act("account.resume", { id: a.id }) } : { label: t("Tạm dừng nhận việc"), icon: <Pause className="size-4" />, onSelect: () => void act("account.pause", { id: a.id }) },
             { label: t("Đổi proxy"), icon: <Unplug className="size-4" />, onSelect: onProxy },
@@ -205,7 +228,7 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
             {proxy ? (
               <>
                 <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
-                {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label} · {proxy.country ?? "?"}
+                {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label}
                 {proxy.latencyMs ? <span className="font-mono text-xs text-ink-2"> {formatLatency(proxy.latencyMs)}</span> : null}
               </>
             ) : (
@@ -217,7 +240,33 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
               {t("dùng chung với {names}", { names: namesSummary(sharedWith) })}
             </dd>
           )}
-          {ip && <dd className="mt-0.5 font-mono text-xs text-ink-2">{t("IP ra {ip}", { ip })}</dd>}
+          {proxy && (
+            <div className="mt-2 border-t border-line pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-xs text-ink-2">{t("Địa chỉ IP ra")}</dt>
+                <Button
+                  size="sm"
+                  variant="quiet"
+                  className="h-7 px-2 text-xs"
+                  icon={checkingExitIp ? <Spinner /> : <Globe className="size-4" />}
+                  disabled={checkingExitIp || proxy.health !== "healthy"}
+                  onClick={() => void checkExitIp()}
+                >
+                  {checkingExitIp ? t("Đang truy vấn…") : !exitIp ? t("Xem IP ra") : exitIp.ip ? t("Xem lại IP ra") : t("Thử lại IP")}
+                </Button>
+              </div>
+              <dd className="mt-1 break-all font-mono text-xs text-ink">
+                {checkingExitIp ? t("Đang truy vấn…") : !exitIp ? "—" : exitIp.ip ? `${exitIp.ip}${exitIp.country ? ` · ${exitIp.country}` : ""}` : t("Tạm thời không khả dụng")}
+              </dd>
+              {exitIp?.ip && (
+                <dd className="mt-0.5 text-xs text-ink-3">
+                  {Date.now() - exitIp.checkedAt < 60_000
+                    ? t("Cập nhật vừa xong")
+                    : t("Cập nhật {minutes} phút trước", { minutes: Math.floor((Date.now() - exitIp.checkedAt) / 60_000) })}
+                </dd>
+              )}
+            </div>
+          )}
         </div>
         <div className="rounded-[12px] bg-ink/4 px-3 py-2">
           <dt className="text-xs text-ink-2">{t("Hôm nay")}</dt>

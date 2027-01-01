@@ -3,7 +3,7 @@ import { AccountManager, type AccountHost } from "../src/main/accounts";
 import type { Proxy } from "../src/shared/types";
 
 const mockState = vi.hoisted(() => ({
-  fixtures: [] as Array<{ statusCode: number; body: string; hold?: boolean } | { error: string; hold?: boolean }>,
+  fixtures: [] as Array<{ statusCode: number; body: string; headers?: Record<string, string[]>; hold?: boolean } | { error: string; hold?: boolean }>,
   requests: [] as Array<{ url: string; abort: ReturnType<typeof vi.fn> }>,
   pendingResponses: [] as Array<() => void>,
   partitions: [] as string[],
@@ -52,6 +52,7 @@ vi.mock("electron", () => {
               const responseListeners = new Map<string, Array<(...args: unknown[]) => void>>();
               const response = {
                 statusCode: fixture.statusCode,
+                headers: fixture.headers ?? {},
                 on: (event: string, listener: (...args: unknown[]) => void) => {
                   const current = responseListeners.get(event) ?? [];
                   current.push(listener);
@@ -118,17 +119,14 @@ afterEach(() => {
 });
 
 describe("account proxy connectivity test", () => {
-  it("uses the account proxy for Muse and passes when the optional IP lookup is rate-limited", async () => {
-    mockState.fixtures.push(
-      { statusCode: 200, body: "" },
-      { statusCode: 429, body: '{"error":"rate limit"}' },
-    );
+  it("checks proxy health through Muse without requesting an exit-IP provider", async () => {
+    mockState.fixtures.push({ statusCode: 200, body: "" });
 
     const result = await accountManager().testProxy(proxy);
 
-    expect(result).toMatchObject({ ok: true });
+    expect(result).toEqual({ ok: true, latencyMs: expect.any(Number) });
     expect(result.ip).toBeUndefined();
-    expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/", "https://ipinfo.io/json"]);
+    expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/"]);
     expect(mockState.partitions[0]).toMatch(/^proxytest-proxy-test-/);
     expect(mockState.proxyConfigs[0]).toMatchObject({
       mode: "fixed_servers",
@@ -137,7 +135,7 @@ describe("account proxy connectivity test", () => {
     });
   });
 
-  it("keeps Muse HTTP failures distinct and skips the optional IP lookup", async () => {
+  it("keeps Muse HTTP failures distinct and does not request an exit-IP provider", async () => {
     mockState.fixtures.push({ statusCode: 503, body: "Muse unavailable" });
 
     await expect(accountManager().testProxy(proxy)).resolves.toEqual({
@@ -167,140 +165,79 @@ describe("account proxy connectivity test", () => {
     expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/"]);
   });
 
-  it("retains exit IP details when the optional lookup succeeds", async () => {
-    mockState.fixtures.push(
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}' },
-    );
-
-    await expect(accountManager().testProxy(proxy)).resolves.toMatchObject({
-      ok: true,
-      ip: "203.0.113.4",
-      country: "US",
-    });
-  });
-
-  it("caches successful exit IP details for repeated checks", async () => {
-    mockState.fixtures.push(
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}' },
-      { statusCode: 200, body: "" },
-    );
-
-    const current = accountManager();
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.4", country: "US" });
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.4", country: "US" });
-
-    expect(mockState.requests.map(({ url }) => url)).toEqual([
-      "https://muse.ai/",
-      "https://ipinfo.io/json",
-      "https://muse.ai/",
-    ]);
-  });
-
-  it("refreshes successful exit IP details after the cache TTL", async () => {
+  it("uses the cached exit IP on a second lookup and refreshes it after 30 minutes", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}' },
+      { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n" },
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.5","country":"CA"}' },
+      { statusCode: 200, body: "" },
+      { statusCode: 200, body: "ip=203.0.113.5\nloc=CA\n" },
     );
 
     const current = accountManager();
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.4" });
-    vi.setSystemTime(Date.now() + 5 * 60_000 + 1);
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.5", country: "CA" });
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
+    vi.setSystemTime(Date.now() + 30 * 60_000 + 1);
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.5", country: "CA" });
 
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(2);
+    expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(2);
   });
 
-  it("shares one in-flight exit IP lookup between concurrent checks", async () => {
-    mockState.fixtures.push(
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}', hold: true },
-    );
-
-    const current = accountManager();
-    const checks = [current.testProxy(proxy), current.testProxy(proxy)];
-    await vi.waitFor(() => {
-      expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(1);
-    });
-    expect(mockState.pendingResponses).toHaveLength(1);
-    for (const respond of mockState.pendingResponses.splice(0)) respond();
-
-    await expect(Promise.all(checks)).resolves.toEqual([
-      { ok: true, ip: "203.0.113.4", country: "US", latencyMs: expect.any(Number) },
-      { ok: true, ip: "203.0.113.4", country: "US", latencyMs: expect.any(Number) },
-    ]);
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(1);
-  });
-
-  it("does not cache an unavailable lookup and recovers on the next test", async () => {
+  it("does not cache a failed two-provider lookup and lets the user retry", async () => {
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
       { statusCode: 429, body: '{"error":"rate limit"}' },
+      { statusCode: 429, body: '{"error":"rate limit"}' },
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}' },
+      { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n" },
     );
 
     const current = accountManager();
-    const unavailable = await current.testProxy(proxy);
-    expect(unavailable).toMatchObject({ ok: true });
-    expect(unavailable.ip).toBeUndefined();
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.4", country: "US" });
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: null, country: null });
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
 
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(2);
+    expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(2);
   });
 
-  it("keeps Muse healthy when IPinfo returns HTTP 500", async () => {
+  it("respects the ip-api retry window after its rate limit is exhausted", async () => {
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
-      { statusCode: 500, body: "Internal Server Error" },
+      { statusCode: 503, body: "unavailable" },
+      { statusCode: 429, body: "rate limit", headers: { "x-rl": ["0"], "x-ttl": ["60"] } },
+      { statusCode: 200, body: "" },
+      { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n" },
     );
+    const current = accountManager();
 
-    await expect(accountManager().testProxy(proxy)).resolves.toEqual({
-      ok: true,
-      latencyMs: expect.any(Number),
-    });
-    expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/", "https://ipinfo.io/json"]);
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: null, country: null });
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
+
+    expect(mockState.requests.filter(({ url }) => url === "http://ip-api.com/json/?fields=status,query,countryCode")).toHaveLength(1);
   });
 
-  it("keeps Muse healthy and aborts an IPinfo request that times out", async () => {
+  it("keeps the exit IP unavailable when both providers return 429", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}', hold: true },
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.5","country":"CA"}' },
+      { statusCode: 429, body: '{"error":"rate limit"}' },
+      { statusCode: 429, body: '{"error":"rate limit"}' },
     );
 
     const current = accountManager();
-    const check = current.testProxy(proxy);
-    await vi.waitFor(() => {
-      expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(1);
-    });
-    await vi.advanceTimersByTimeAsync(3_000);
-
-    await expect(check).resolves.toEqual({
-      ok: true,
-      latencyMs: expect.any(Number),
-    });
-    expect(mockState.requests.find(({ url }) => url === "https://ipinfo.io/json")?.abort).toHaveBeenCalledOnce();
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({
-      ok: true,
-      ip: "203.0.113.5",
-      country: "CA",
-    });
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(2);
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: null, country: null });
+    expect(mockState.requests.map(({ url }) => url)).toEqual([
+      "https://muse.ai/",
+      "https://www.cloudflare.com/cdn-cgi/trace",
+      "http://ip-api.com/json/?fields=status,query,countryCode",
+    ]);
   });
 
   it("coalesces one exit IP request for two accounts sharing the same proxy", async () => {
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}', hold: true },
+      { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n", hold: true },
     );
 
     const current = accountManager();
@@ -309,7 +246,7 @@ describe("account proxy connectivity test", () => {
       current.adapter("account-two").exitIp(),
     ];
     await vi.waitFor(() => {
-      expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(1);
+      expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(1);
     });
     expect(mockState.partitions).toContain("persist:acc-account-one");
     expect(mockState.partitions).toContain("persist:acc-account-two");
@@ -322,23 +259,7 @@ describe("account proxy connectivity test", () => {
       { ip: "203.0.113.4", country: "US" },
     ]);
     expect(mockState.requests.filter(({ url }) => url === "https://muse.ai/")).toHaveLength(2);
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(1);
-  });
-
-  it("keeps cached exit IP details isolated by proxy configuration", async () => {
-    const otherProxy = { ...proxy, host: "127.0.0.2" };
-    mockState.fixtures.push(
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}' },
-      { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.5","country":"CA"}' },
-    );
-
-    const current = accountManager();
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.4" });
-    await expect(current.testProxy(otherProxy)).resolves.toMatchObject({ ok: true, ip: "203.0.113.5", country: "CA" });
-
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(2);
+    expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(1);
   });
 
   it("reports connection errors from the Muse request", async () => {
@@ -351,15 +272,20 @@ describe("account proxy connectivity test", () => {
     expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/"]);
   });
 
-  it("treats an unavailable IPinfo lookup as missing account metadata when Muse is reachable", async () => {
+  it("treats unavailable exit-IP providers as missing metadata when Muse is reachable", async () => {
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
+      { statusCode: 429, body: '{"error":"rate limit"}' },
       { statusCode: 429, body: '{"error":"rate limit"}' },
     );
 
     const current = accountManager();
     await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: null, country: null });
-    expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/", "https://ipinfo.io/json"]);
+    expect(mockState.requests.map(({ url }) => url)).toEqual([
+      "https://muse.ai/",
+      "https://www.cloudflare.com/cdn-cgi/trace",
+      "http://ip-api.com/json/?fields=status,query,countryCode",
+    ]);
   });
 
   for (const statusCode of [400, 401, 404, 429]) {
@@ -376,55 +302,60 @@ describe("account proxy connectivity test", () => {
     it(`AC-PX63-02: does not cache invalid IP metadata (${ip})`, async () => {
       mockState.fixtures.push(
         { statusCode: 200, body: "" },
-        { statusCode: 200, body: JSON.stringify({ ip, country: "US" }) },
+        { statusCode: 200, body: `ip=${ip}\nloc=US\n` },
+        { statusCode: 200, body: `{"status":"success","query":"${ip}","countryCode":"US"}` },
         { statusCode: 200, body: "" },
-        { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}' },
+        { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n" },
       );
       const current = accountManager();
-      const first = await current.testProxy(proxy);
-      expect(first.ok).toBe(true);
-      expect(first.ip).toBeUndefined();
-      await expect(current.testProxy(proxy)).resolves.toMatchObject({ ip: "203.0.113.4" });
-      expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(2);
+      await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: null, country: null });
+      await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
+      expect(mockState.requests.map(({ url }) => url)).toEqual([
+        "https://muse.ai/",
+        "https://www.cloudflare.com/cdn-cgi/trace",
+        "http://ip-api.com/json/?fields=status,query,countryCode",
+        "https://muse.ai/",
+        "https://www.cloudflare.com/cdn-cgi/trace",
+      ]);
     });
   }
 
   it("AC-PX63-02: accepts IPv6 but not free text as a country code", async () => {
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"2001:db8::1","country":"advertisement"}' },
+      { statusCode: 200, body: "ip=2001:db8::1\nloc=advertisement\n" },
+      { statusCode: 200, body: '{"status":"success","query":"2001:db8::1","countryCode":"US"}' },
     );
-    await expect(accountManager().testProxy(proxy)).resolves.toMatchObject({ ok: true, ip: "2001:db8::1", country: null });
+    await expect(accountManager().adapter("account-test").exitIp()).resolves.toEqual({ ip: "2001:db8::1", country: "US" });
   });
 
-  it("AC-PX63-02: aborts oversized IPinfo metadata without failing Muse health", async () => {
+  it("AC-PX63-02: falls back after an oversized Cloudflare response", async () => {
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: JSON.stringify({ ip: "203.0.113.4", country: "US", padding: "x".repeat(64 * 1024) }) },
+      { statusCode: 200, body: `ip=203.0.113.4\nloc=US\npadding=${"x".repeat(64 * 1024)}` },
+      { statusCode: 200, body: '{"status":"success","query":"203.0.113.4","countryCode":"US"}' },
     );
-    const result = await accountManager().testProxy(proxy);
-    expect(result.ok).toBe(true);
-    expect(result.ip).toBeUndefined();
-    expect(mockState.requests.find(({ url }) => url === "https://ipinfo.io/json")?.abort).toHaveBeenCalledOnce();
+    await expect(accountManager().adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
+    expect(mockState.requests.find(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")?.abort).toHaveBeenCalledOnce();
   });
 
   it("AC-PX63-02: a late response after timeout does not replace the next lookup", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     mockState.fixtures.push(
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.4","country":"US"}', hold: true },
+      { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n", hold: true },
+      { statusCode: 429, body: '{"error":"rate limit"}' },
       { statusCode: 200, body: "" },
-      { statusCode: 200, body: '{"ip":"203.0.113.5","country":"CA"}' },
-      { statusCode: 200, body: "" },
+      { statusCode: 200, body: "ip=203.0.113.5\nloc=CA\n" },
     );
     const current = accountManager();
-    const first = current.testProxy(proxy);
+    const first = current.adapter("account-test").exitIp();
     await vi.waitFor(() => expect(mockState.pendingResponses).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(3_000);
-    await expect(first).resolves.toMatchObject({ ok: true });
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ip: "203.0.113.5" });
+    await expect(first).resolves.toEqual({ ip: null, country: null });
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.5", country: "CA" });
     for (const respond of mockState.pendingResponses.splice(0)) respond();
-    await expect(current.testProxy(proxy)).resolves.toMatchObject({ ip: "203.0.113.5", country: "CA" });
-    expect(mockState.requests.filter(({ url }) => url === "https://ipinfo.io/json")).toHaveLength(2);
+    await expect(current.adapter("account-test").exitIp()).resolves.toEqual({ ip: "203.0.113.5", country: "CA" });
+    expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(2);
   });
 });

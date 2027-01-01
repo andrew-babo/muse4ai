@@ -546,11 +546,11 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                     onChange={() => setSelected(chosen.length === proxies.length ? new Set() : new Set(proxies.map((p) => p.id)))}
                   />
                 </th>
-                <th className="px-2 py-2 font-medium">{t("Tên")}</th>
-                <th className="py-2 pe-3 font-medium">{t("Địa chỉ")}</th>
-                <th className="py-2 pe-3 font-medium">{t("Tình trạng")}</th>
-                <th className="py-2 pe-3 font-medium">{t("Đường ra")}</th>
-                <th className="py-2 pe-2 font-medium">{t("Tài khoản")}</th>
+                <th className="px-2 py-2 text-start font-medium">{t("Tên")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Địa chỉ")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Tình trạng")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Đường ra")}</th>
+                <th className="py-2 pe-2 text-start font-medium">{t("Tài khoản")}</th>
                 <th className="py-2">
                   <span className="sr-only">{t("Thao tác")}</span>
                 </th>
@@ -595,6 +595,9 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                           <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
                         </span>
                       )}
+                      {p.health === "healthy" && !!p.latencyMs && (
+                        <div className="mt-0.5 whitespace-nowrap text-xs text-ink-3">{formatLatency(p.latencyMs)}</div>
+                      )}
                       {p.health === "failed" && p.lastError && (
                         <div className="mt-0.5 truncate text-xs text-danger-ink" title={t(p.lastError)}>
                           {t(p.lastError)}
@@ -606,7 +609,6 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         {p.exitIpMasked ?? "—"}
                         {p.country ? ` · ${p.country}` : ""}
                       </div>
-                      <div className="text-ink-3">{formatLatency(p.latencyMs)}</div>
                     </td>
                     <td className="py-2.5 pe-2">
                       {users.length ? (

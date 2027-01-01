@@ -452,7 +452,7 @@ describe("accounts and proxies", () => {
     });
   });
 
-  it("keeps the account's previous exit IP details when IPinfo is unavailable", async () => {
+  it("reports an unavailable exit-IP lookup without reusing stale details", async () => {
     h = makeHarness();
     const [accountId] = await seedAccounts(h, ["Mây"]);
     const proxyId = h.repo.getAccount(accountId)!.proxyId!;
@@ -461,7 +461,8 @@ describe("accounts and proxies", () => {
       exitIp: async () => ({ ip: null, country: null }),
     } as unknown as FakeAdapter);
 
-    await expect(h.coord.exitIp(accountId)).resolves.toEqual({ ip: "203.0.•••.•4", country: "US" });
+    await expect(h.coord.exitIp(accountId)).resolves.toEqual({ ip: null, country: null });
+    expect(h.repo.getProxy(proxyId)!.health).toBe("healthy");
   });
 
   it("returns unavailable account exit metadata without marking the proxy as failed", async () => {

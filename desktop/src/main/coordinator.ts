@@ -2962,10 +2962,9 @@ export class Coordinator {
     if (!acc.proxyId) throw new CommandError("Tài khoản chưa có proxy", "no_proxy");
     try {
       const r = await this.d.adapterFor(id).exitIp();
-      const previous = this.repo.getProxy(acc.proxyId);
       return {
-        ip: r.ip ? maskIp(r.ip) : previous?.exitIpMasked ?? null,
-        country: r.ip ? r.country : previous?.country ?? null,
+        ip: r.ip ? maskIp(r.ip) : null,
+        country: r.ip ? r.country : null,
       };
     } catch (e) {
       // Never fall back to a direct check: a failure here means the account's proxy is not usable.

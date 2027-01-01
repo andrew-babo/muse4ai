@@ -15,7 +15,6 @@ export const MUSE = {
   sessionApi: "/api/session",
   identityApi: "/api/auth/check",
   wakeApi: "/api/hatch/vm/wake",
-  ipCheck: "https://ipinfo.io/json",
 } as const;
 
 export const THREAD_PATH_RE = /^\/thread\/([0-9a-f][0-9a-f-]{7,})$/i;

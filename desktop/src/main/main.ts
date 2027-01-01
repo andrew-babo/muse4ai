@@ -531,7 +531,7 @@ async function boot(): Promise<void> {
         const last = Number(fp?.host.split(".").pop() ?? 0) || 0;
         await new Promise((r) => setTimeout(r, 120 + ((last * 97) % 600)));
         if (fp?.host.startsWith("192.0.2.")) return { ok: false, error: "Không kết nối được tới proxy" };
-        return { ok: true, ip: "203.0.113.24", country: "US", latencyMs: 180 + Math.round(Math.random() * 90) };
+        return { ok: true, latencyMs: 180 + Math.round(Math.random() * 90) };
       }
       const p = repo.getProxy(pid);
       if (!p) return { ok: false, error: "Không còn proxy này" };
