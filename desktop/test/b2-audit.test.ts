@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakePng } from "../src/main/adapter/fake";
 import type { FakeGwConfig, FakeGwStep } from "../src/main/adapter/fakeGateway";
 import { queuedWaitLabel } from "../src/shared/execution";
@@ -269,6 +269,8 @@ describe("AC-CC-03/06 — app-wide caps and one send per job (R99, R100)", () =>
   }, 40_000);
 
   it("AC-CC-06: 50 rounds of 30 jobs on 3 accounts over both paths, the scheduler re-entered while async steps wait → every job is sent exactly once in total", async () => {
+    // This soak checks scheduler re-entry and exactly-once dispatch. Return synthetic media so writing and flushing
+    // 1,500 disposable output files does not dominate the test or cover unrelated filesystem behavior.
     for (let round = 0; round < 50; round++) {
       h = makeHarness({
         gw: () => {
@@ -283,27 +285,40 @@ describe("AC-CC-03/06 — app-wide caps and one send per job (R99, R100)", () =>
         },
         cfg: () => ({ submitDelayMs: Math.floor(Math.random() * 10), identityDelayMs: Math.floor(Math.random() * 10), generateDelayMs: Math.floor(Math.random() * 15) }),
       });
-      const [A, B, C] = await seedAccounts(h, ["Tự động", "Giao diện", "HTTP"]);
-      h.coord.setExecution(B, { mode: "ui", maxConcurrent: 10, uiMaxConcurrent: 2 });
-      h.coord.setExecution(C, { mode: "http", maxConcurrent: 10, uiMaxConcurrent: 2 });
-      const ids = Array.from({ length: 30 }, (_, i) => h.coord.createJobs(textJob(`R${round}J${i}#`))[0]);
-      await until(
-        () => ids.every(settled),
-        10_000,
-        () => {
-          // Extra passes while sends, acks and identity reads are still pending.
-          h.coord.runScheduler();
-          void Promise.resolve().then(() => h.coord.runScheduler());
-        },
-      );
-      const sentPrompts = [
-        ...[A, B, C].flatMap((x) => (h.gwCfg(x).sent ?? []).map((s) => s.prompt)),
-        ...[A, B, C].flatMap((x) => h.adapters.get(x)?.sentPrompts ?? []),
-      ];
-      expect(sentPrompts).toHaveLength(30);
-      for (let i = 0; i < 30; i++) expect(sentPrompts.filter((p) => p.includes(`R${round}J${i}#`))).toHaveLength(1);
-      for (const id of ids) expect(job(h, id).state).toBe("completed");
-      h.close();
+      const store = vi.spyOn(h.media, "store").mockImplementation(async (opts) => ({
+        path: h.dir + "/" + opts.jobId + ".png",
+        sha256: sha(opts.bytes),
+        mime: "image/png",
+        width: 1,
+        height: 1,
+        durationMs: null,
+        bytes: opts.bytes.length,
+      }));
+      try {
+        const [A, B, C] = await seedAccounts(h, ["Tự động", "Giao diện", "HTTP"]);
+        h.coord.setExecution(B, { mode: "ui", maxConcurrent: 10, uiMaxConcurrent: 2 });
+        h.coord.setExecution(C, { mode: "http", maxConcurrent: 10, uiMaxConcurrent: 2 });
+        const ids = Array.from({ length: 30 }, (_, i) => h.coord.createJobs(textJob(`R${round}J${i}#`))[0]);
+        await until(
+          () => ids.every(settled),
+          10_000,
+          () => {
+            // Extra passes while sends, acks and identity reads are still pending.
+            h.coord.runScheduler();
+            void Promise.resolve().then(() => h.coord.runScheduler());
+          },
+        );
+        const sentPrompts = [
+          ...[A, B, C].flatMap((x) => (h.gwCfg(x).sent ?? []).map((s) => s.prompt)),
+          ...[A, B, C].flatMap((x) => h.adapters.get(x)?.sentPrompts ?? []),
+        ];
+        expect(sentPrompts).toHaveLength(30);
+        for (let i = 0; i < 30; i++) expect(sentPrompts.filter((p) => p.includes(`R${round}J${i}#`))).toHaveLength(1);
+        for (const id of ids) expect(job(h, id).state).toBe("completed");
+      } finally {
+        store.mockRestore();
+        h.close();
+      }
     }
   }, 120_000);
 });
