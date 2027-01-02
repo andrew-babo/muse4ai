@@ -5,6 +5,15 @@ All notable changes to Muse4AI, newest first. Downloads and the Vietnamese notes
 
 <!-- Generated from content/site.ts (RELEASES) by `bun scripts/changelog.ts`. Edit the release notes there, not here. -->
 
+## 2.1.1-beta.11 — 2027-01-02
+
+- Usage quota: a percent written with a comma (99,5%) is read correctly, and a line the app cannot parse is left blank instead of showing another section's 0% (issue #58; thanks to xcdr-123, PR #59).
+- In-app updates no longer stall: a download that stops making progress is resumed with a bounded, verified retry, and a file that has already arrived in full is checked immediately instead of being deleted (issue #65; thanks to bigxinyuan222, PR #62, with maintainer follow-ups).
+- Vibes no longer reports "out of quota" from a word that merely contains a quota term; matches now need whole words (issue #60; thanks to xcdr-123, PR #61).
+- Prompt length counts characters, not UTF-16 code units, so emoji-heavy prompts are measured the same way everywhere (issue #63; thanks to 20241714221, PR #64).
+- Dependencies refreshed: @tanstack/react-virtual, lucide-react and vite, plus the Be Vietnam Pro and JetBrains Mono web fonts (PRs #66, #67, #68).
+- Unsigned Windows EXE/ZIP; the Linux x64 archive and the macOS zip are experimental. Every release's macOS zip is built, installed, started and quit on a macOS 15 machine; signing in to the real Muse on a Mac has not been tested by us.
+
 ## 2.1.1-beta.10 — 2027-01-01
 
 - Saved secrets: a malformed vault or an unreadable entry is reported without overwriting the existing file. Failed writes preserve the previous file (issue #55; thanks to 20241714221, PR #57).
