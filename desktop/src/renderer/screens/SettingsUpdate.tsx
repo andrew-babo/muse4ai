@@ -99,11 +99,14 @@ function Actions({ u, onInstall }: { u: UpdateStatus; onInstall: () => void }) {
   const d = u.download;
   if (d.state === "downloading")
     return (
-      <div className="flex items-center gap-3">
-        <Progress received={d.received} total={d.total} />
-        <Button size="sm" variant="ghost" onClick={() => void act("update.cancel")}>
-          {t("Huỷ")}
-        </Button>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <Progress received={d.received} total={d.total} />
+          <Button size="sm" variant="ghost" onClick={() => void act("update.cancel")}>
+            {t("Huỷ")}
+          </Button>
+        </div>
+        {d.retry && <p className="text-sm text-ink-2" role="status">{t("Đang kết nối lại…")} {d.retry.attempt}/{d.retry.max}</p>}
       </div>
     );
   if (d.state === "verifying")

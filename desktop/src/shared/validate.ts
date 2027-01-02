@@ -3,11 +3,15 @@ import { formatNumber } from "./format";
 
 export type Check<T> = { ok: true; value: T } | { ok: false; reason: string };
 
+/** User-visible characters, not UTF-16 units: an emoji is one character. */
+export const charCount = (s: string): number => [...s].length;
+
 /** R17 — 1–4.000 characters after trimming. AC-GEN-03. */
 export function validatePrompt(raw: string): Check<string> {
   const v = (raw ?? "").trim();
   if (v.length === 0) return { ok: false, reason: "Nhập mô tả trước khi gửi" };
-  if (v.length > PROMPT_MAX) return { ok: false, reason: `Prompt quá ${formatNumber(PROMPT_MAX)} ký tự (đang là ${formatNumber(v.length)})` };
+  const len = charCount(v);
+  if (len > PROMPT_MAX) return { ok: false, reason: `Prompt quá ${formatNumber(PROMPT_MAX)} ký tự (đang là ${formatNumber(len)})` };
   return { ok: true, value: v };
 }
 

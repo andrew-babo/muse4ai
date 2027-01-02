@@ -951,9 +951,15 @@ export function parseQuota(text: string, now: number): Quota {
   const percentIn = (ls: string[]): number | undefined => {
     for (const l of ls) {
       const m = TEXT.quotaPercent.exec(l) ?? TEXT.quotaPercentZh.exec(l);
-      if (!m) continue;
-      const v = Number(m[1]);
-      if (Number.isFinite(v) && v >= 0 && v <= 100) return v;
+      if (!m) {
+        // A percent line the strict patterns refuse (“1,000% used”, “99,555% used”) is unread, not skipped.
+        if (TEXT.quotaPercentLine.test(l)) return undefined;
+        continue;
+      }
+      const v = Number(m[1].replace(",", "."));
+      // First percent line decides: >100 is a garbled panel (unread, keep the previous snapshot), and scanning
+      // on could take the additional part's 0% as the weekly figure when its heading was not recognised.
+      return Number.isFinite(v) && v >= 0 && v <= 100 ? v : undefined;
     }
     return undefined;
   };

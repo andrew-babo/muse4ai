@@ -190,7 +190,7 @@ export default {
   "$1‹bí mật›@": "$1‹secret›@",
   "$1$2‹bí mật›": "$1$2‹secret›",
   // shared/validate.ts
-  "Prompt quá {PROMPT_MAX} ký tự (đang là {vCount})": "Prompt exceeds {PROMPT_MAX} {PROMPT_MAX|character|characters} (currently {vCount})",
+  "Prompt quá {PROMPT_MAX} ký tự (đang là {len})": "Prompt exceeds {PROMPT_MAX} {PROMPT_MAX|character|characters} (currently {len})",
   "Chỉ nhận ảnh PNG, JPEG hoặc WEBP": "Only PNG, JPEG or WEBP images are supported",
   "Ảnh vượt {REF_MAX_BYTES} MB": "Image exceeds {REF_MAX_BYTES} MB",
   "Tệp ảnh trống": "Image file is empty",

@@ -174,7 +174,7 @@ export default {
   "‹bí mật›": "‹سرّي›",
   "$1‹bí mật›@": "$1‹سرّي›@",
   "$1$2‹bí mật›": "$1$2‹سرّي›",
-  "Prompt quá {PROMPT_MAX} ký tự (đang là {vCount})": "الحد الأقصى لأحرف النص الموجّه: {PROMPT_MAX} (الحالي: {vCount})",
+  "Prompt quá {PROMPT_MAX} ký tự (đang là {len})": "الحد الأقصى لأحرف النص الموجّه: {PROMPT_MAX} (الحالي: {len})",
   "Chỉ nhận ảnh PNG, JPEG hoặc WEBP": "تُدعم صور PNG أو JPEG أو WEBP فقط",
   "Ảnh vượt {REF_MAX_BYTES} MB": "تتجاوز الصورة {REF_MAX_BYTES} MB",
   "Tệp ảnh trống": "ملف الصورة فارغ",

@@ -174,7 +174,7 @@ export default {
   "‹bí mật›": "‹秘密›",
   "$1‹bí mật›@": "$1‹秘密›@",
   "$1$2‹bí mật›": "$1$2‹秘密›",
-  "Prompt quá {PROMPT_MAX} ký tự (đang là {vCount})": "プロンプトは{PROMPT_MAX}文字を超えています（現在{vCount}文字）",
+  "Prompt quá {PROMPT_MAX} ký tự (đang là {len})": "プロンプトは{PROMPT_MAX}文字を超えています（現在{len}文字）",
   "Chỉ nhận ảnh PNG, JPEG hoặc WEBP": "PNG、JPEG、WEBP画像のみサポートされています",
   "Ảnh vượt {REF_MAX_BYTES} MB": "画像が{REF_MAX_BYTES} MBを超えています",
   "Tệp ảnh trống": "画像ファイルが空です",

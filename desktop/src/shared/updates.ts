@@ -8,6 +8,10 @@ export const UPDATE_LIMITS = {
   /** AC-UPD-02 — the manifest is a few hundred bytes; anything bigger is not ours. */
   manifestMaxBytes: 64 * 1024,
   timeoutMs: 15_000,
+  /** Installer requests may reconnect; only a lack of response/data times out, never a slow progressing download. */
+  downloadResponseMs: 30_000,
+  downloadIdleMs: 60_000,
+  downloadRetryDelaysMs: [1_000, 3_000],
   /** AC-UPD-03 — a real installer is ~170 MB; outside this range the manifest is wrong. */
   minBytes: 1_000_000,
   maxBytes: 1_000_000_000,
@@ -255,7 +259,7 @@ export interface UpdateStatus {
   available: boolean;
   /** This app runs from an installer-made folder, so "Cài và mở lại" works (AC-UPD-08). */
   installable: boolean;
-  download: { state: DownloadState; received: number; total: number; error: string | null };
+  download: { state: DownloadState; received: number; total: number; error: string | null; retry?: { attempt: number; max: number } };
   rollback: RollbackCheck;
   /** Set once after an in-app update: the version we came from and the notes of this version (AC-UPD-07). */
   justUpdated: { from: string; notes: UpdateNote[] } | null;

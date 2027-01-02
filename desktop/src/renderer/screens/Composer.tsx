@@ -9,7 +9,7 @@ import { formatBytes, formatNumber } from "@shared/format";
 import { acceptsWork } from "@shared/accountMachine";
 import { capKey } from "@shared/scheduler";
 import type { CapabilityKey, JobKind, JobMode, Site } from "@shared/types";
-import { validatePrompt } from "@shared/validate";
+import { charCount, validatePrompt } from "@shared/validate";
 import { Avatar } from "../components/Avatar";
 import { Menu } from "../components/Overlay";
 import { Button, IconButton } from "../components/ui";
@@ -268,7 +268,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
   const capHint = (k: CapabilityKey) => (caps && !caps[k] ? t("Chưa hỗ trợ trên phiên bản Muse hiện tại") : undefined);
   const modeKey = (m: JobMode) => capKey(d.kind, m, site);
   const prefAccount = accounts.find((a) => a.id === (conv ? conv.accountId : d.accountPref));
-  const len = d.prompt.length;
+  const len = charCount(d.prompt);
   const max = chat ? CHAT_PROMPT_MAX : PROMPT_MAX;
   const counterFrom = chat ? CHAT_COUNTER_FROM : PROMPT_COUNTER_FROM;
 
@@ -351,7 +351,8 @@ export function Composer({ centered = false }: { centered?: boolean }) {
           onKeyDown={onKey}
           onPaste={onPaste}
           placeholder={chat ? (conv ? t("Hỏi tiếp trong hội thoại này…") : t("Hỏi Muse bất cứ điều gì, đính kèm tệp nếu cần…")) : editVideo ? t("Muốn sửa video thế nào…") : d.mode === "reference" ? (d.kind === "image" ? t("Muốn sửa ảnh thế nào…") : t("Mô tả chuyển động cho ảnh…")) : d.kind === "image" ? t("Mô tả ảnh anh muốn tạo…") : t("Mô tả video anh muốn tạo…")}
-          maxLength={max + 200}
+          // maxLength counts UTF-16 units; an astral character needs two, so leave room for the full character limit.
+          maxLength={max * 2 + 200}
           className="block w-full resize-none bg-transparent px-2 py-1.5 text-md leading-[22px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:shadow-none focus-visible:outline-none"
           aria-describedby="composer-hint"
         />

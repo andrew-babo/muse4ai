@@ -33,6 +33,57 @@ export const AUTHOR: Author = {
 /** Newest first. `url = null` keeps the download page in "private beta" mode. */
 export const RELEASES: Release[] = [
 {
+  "version": "2.1.1-beta.11",
+  "date": "2027-01-02",
+  "bytes": null,
+  "sha256": null,
+  "url": null,
+  "notes": [
+    {
+      "en": "Usage quota: a percent written with a comma (99,5%) is read correctly, and a line the app cannot parse is left blank instead of showing another section's 0% (issue #58; thanks to xcdr-123, PR #59).",
+      "vi": "Hạn mức sử dụng: phần trăm viết theo kiểu dấu phẩy (99,5%) được đọc đúng, và dòng không đọc được sẽ để trống thay vì hiện 0% của phần khác (issue #58; cảm ơn xcdr-123, PR #59).",
+      "zh": "使用配额：以逗号书写的百分比（99,5%）可被正确读取，无法解析的行将留空，而不会显示其他部分的 0%（issue #58；感谢 xcdr-123，PR #59）。",
+      "ja": "使用量クォータ：カンマ区切りのパーセント（99,5%）を正しく読み取り、解析できない行は他の項目の0%を表示せず空欄にします（issue #58、xcdr-123 に感謝、PR #59）。",
+      "ar": "حصّة الاستخدام: تُقرأ النسبة المكتوبة بفاصلة (99,5%) بشكل صحيح، ويُترَك السطر غير القابل للتحليل فارغًا بدلًا من عرض 0% من قسم آخر (issue #58؛ شكرًا لـxcdr-123، PR #59)."
+    },
+    {
+      "en": "In-app updates no longer stall: a download that stops making progress is resumed with a bounded, verified retry, and a file that has already arrived in full is checked immediately instead of being deleted (issue #65; thanks to bigxinyuan222, PR #62, with maintainer follow-ups).",
+      "vi": "Cập nhật trong app không còn bị đứng: tải dừng tiến độ được thử lại có giới hạn và có kiểm tra, còn tệp đã nhận đủ thì được kiểm ngay thay vì xoá đi (issue #65; cảm ơn bigxinyuan222, PR #62, kèm phần sửa bổ sung).",
+      "zh": "应用内更新不再卡住：停止进度的下载会以有上限且经过校验的重试恢复，已完整接收的文件会立即校验而不是被删除（issue #65；感谢 bigxinyuan222，PR #62，另有维护者补充修复）。",
+      "ja": "アプリ内アップデートが停止しなくなりました：進まないダウンロードは上限付きの検証付き再試行で復旧し、完全に届いたファイルは削除せずただちに検証します（issue #65、bigxinyuan222 に感謝、PR #62、保守側の追加修正を含む）。",
+      "ar": "لم تعد التحديثات داخل التطبيق تتوقف: يُستأنف التنزيل الذي لم يعد يتقدّم بمحاولة محدودة ومُتحقَّق منها، ويُتحقَّق من الملف المستلَم بالكامل فورًا بدل حذفه (issue #65؛ شكرًا لـbigxinyuan222، PR #62، مع إصلاحات إضافية)."
+    },
+    {
+      "en": "Vibes no longer reports \"out of quota\" from a word that merely contains a quota term; matches now need whole words (issue #60; thanks to xcdr-123, PR #61).",
+      "vi": "Vibes không còn báo \"hết lượt\" vì một từ chỉ chứa một phần của cụm từ hạn mức; giờ phải khớp cả từ (issue #60; cảm ơn xcdr-123, PR #61).",
+      "zh": "Vibes 不再因为某个词恰好包含配额字样而报告“额度用尽”；现在必须整词匹配（issue #60；感谢 xcdr-123，PR #61）。",
+      "ja": "Vibes は、クォータの語を含むだけの単語で「上限到達」を報告しなくなりました。今は全文一致で判定します（issue #60、xcdr-123 に感謝、PR #61）。",
+      "ar": "لم يعد Vibes يعلن «انتهاء الحصّة» لمجرد كلمة تحتوي على جزء من مصطلح الحصّة؛ الآن يجب تطابق الكلمة كاملة (issue #60؛ شكرًا لـxcdr-123، PR #61)."
+    },
+    {
+      "en": "Prompt length counts characters, not UTF-16 code units, so emoji-heavy prompts are measured the same way everywhere (issue #63; thanks to 20241714221, PR #64).",
+      "vi": "Độ dài câu lệnh đếm theo ký tự, không theo đơn vị UTF-16, nên câu lệnh nhiều emoji được đo giống nhau ở mọi nơi (issue #63; cảm ơn 20241714221, PR #64).",
+      "zh": "提示词长度按字符计数，而不是按 UTF-16 码元，因此含大量 emoji 的提示词在各处的计量一致（issue #63；感谢 20241714221，PR #64）。",
+      "ja": "プロンプトの長さは UTF-16 コード単位ではなく文字数で数えるため、絵文字を多く含むプロンプトはどこでも同じ基準で計測されます（issue #63、20241714221 に感謝、PR #64）。",
+      "ar": "يُقاس طول المطالبة بالحروف لا بوحدات رمز UTF-16، فتُقاس المطالبات الغنيّة بالرموز التعبيرية بالمعيار نفسه في كل مكان (issue #63؛ شكرًا لـ20241714221، PR #64)."
+    },
+    {
+      "en": "Dependencies refreshed: @tanstack/react-virtual, lucide-react and vite, plus the Be Vietnam Pro and JetBrains Mono web fonts (PRs #66, #67, #68).",
+      "vi": "Cập nhật thư viện: @tanstack/react-virtual, lucide-react và vite, cùng phông chữ Be Vietnam Pro và JetBrains Mono (PR #66, #67, #68).",
+      "zh": "依赖更新：@tanstack/react-virtual、lucide-react 与 vite，以及 Be Vietnam Pro 和 JetBrains Mono 网页字体（PR #66、#67、#68）。",
+      "ja": "依存関係の更新：@tanstack/react-virtual、lucide-react、vite、および Web フォント Be Vietnam Pro と JetBrains Mono（PR #66、#67、#68）。",
+      "ar": "تحديث الاعتماديات: @tanstack/react-virtual وlucide-react وvite، إضافةً إلى خطي الويب Be Vietnam Pro وJetBrains Mono (PR #66 و#67 و#68)."
+    },
+    {
+      "en": "Unsigned Windows EXE/ZIP; the Linux x64 archive and the macOS zip are experimental. Every release's macOS zip is built, installed, started and quit on a macOS 15 machine; signing in to the real Muse on a Mac has not been tested by us.",
+      "vi": "EXE/ZIP Windows chưa ký số; gói Linux x64 và gói zip macOS là bản thử nghiệm. Gói macOS của mỗi bản phát hành được dựng, cài, mở và thoát trên một máy macOS 15; đăng nhập Muse thật trên Mac thì chúng tôi chưa thử.",
+      "zh": "Windows EXE/ZIP 未签名；Linux x64 压缩包和 macOS zip 为实验版。每个版本的 macOS zip 都会在一台 macOS 15 机器上构建、安装、启动并退出；在 Mac 上登录真正的 Muse，我们尚未测试。",
+      "ja": "Windows EXE/ZIPは未署名で、Linux x64アーカイブとmacOS zipは実験版です。各リリースのmacOS zipは、macOS 15のマシンでビルド、インストール、起動、終了まで確認しています。Macで実際のMuseにサインインする検証は、私たちはまだ行っていません。",
+      "ar": "EXE/ZIP لنظام Windows غير موقَّعة؛ وأرشيف Linux x64 وملف zip لـmacOS تجريبيان. يُبنى ملف zip لـmacOS في كل إصدار ويُثبَّت ويُفتح ويُغلق على جهاز macOS 15؛ لم نختبر تسجيل الدخول إلى Muse الحقيقي على Mac."
+    }
+  ]
+},
+{
   "version": "2.1.1-beta.10",
   "date": "2027-01-01",
   "bytes": 177140429,
