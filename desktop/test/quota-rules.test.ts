@@ -64,6 +64,19 @@ describe("AC-QTA-01: Usage panel → weekly + additional parts", () => {
     expect(parseQuota("Free plan\nWeekly limit resets on Nov 2\n100% used\nAdditional tokens\n100% used (0 tokens left)", NOW).additional).toMatchObject({ usedPercent: 100, remainingApprox: 0 });
     expect(parseQuota("Free plan\nWeekly limit resets on Nov 2\n10% used\nAdditional tokens\n3% used (1.2M tokens left)", NOW).additional?.remainingApprox).toBe(1_200_000);
   });
+  it("decimal comma reads as a decimal point; >100 % is unread instead of falling through to the additional 0 %", () => {
+    const panel = (weekly: string) => `Free plan\nWeekly limit resets on Nov 2\n${weekly}\nAdditional tokens\nNever expires\n0% used (5B tokens left)\nUpgrade`;
+    expect(parseQuota(panel("99,5% used"), NOW).usedPercent).toBe(99.5); // not 5
+    expect(parseQuota(panel("99.5% used"), NOW).usedPercent).toBe(99.5);
+    expect(parseQuota(panel("0,5% used"), NOW).usedPercent).toBe(0.5);
+    expect(parseQuota(panel("51% used"), NOW).usedPercent).toBe(51);
+    expect(parseQuota(panel("105% used"), NOW).usedPercent).toBeUndefined(); // garbled → unread, never the additional part's 0
+    // Same when the additional heading is not recognised, so its 0% line sits in the weekly slice:
+    expect(parseQuota("Free plan\nWeekly limit resets on Nov 2\n105% used\nNever expires\n0% used (5B tokens left)\nUpgrade", NOW).usedPercent).toBeUndefined();
+    expect(parseQuota("用量\n免费计划\n每周额度将于 11月2日 重置\n已用 99,5%\n语言", NOW).usedPercent).toBe(99.5);
+    // Thousands-grouped text is not a percent we can trust: unread, never partially matched as 0 or 1.
+    expect(parseQuota(panel("1,000% used"), NOW).usedPercent).toBeUndefined();
+  });
   it("reset labels → earliest local time; a date that cannot be a weekly reset stays label-only", () => {
     expect(resetLabelToTime("Nov 2", NOW)).toBe(local(2026, 11, 2));
     expect(resetLabelToTime("November 2", NOW)).toBe(local(2026, 11, 2));

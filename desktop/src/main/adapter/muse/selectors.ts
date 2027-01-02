@@ -71,8 +71,10 @@ export const TEXT = {
   quotaResetZh: /(?:每(?:週|周|星期)|週|周)(?:上限|限額|限额|額度|额度)(?:會|会|將|将)?(?:於|于|在)\s*([^\n]+?)\s*(?:重設|重置)/,
   quotaResetZhDate: /(?:每)?(?:週|周)(?:上限|限額|限额|額度|额度)(?:重置|重設|重设)(?:時間|时间)?\s*[:：]\s*([^\n]+)/,
   quotaExtra: /^(?:(?:Additional|Extra)\s+tokens|(?:額外|额外)(?:的)?(?:使用(?:額度|额度)|詞元|词元|符元|符記|代幣|代币|令牌|憑證|凭证|tokens))/i,
-  quotaPercent: /(\d+(?:\.\d+)?)\s*%\s*(?:used\b|已(?:使)?用)/i,
-  quotaPercentZh: /已(?:使)?用\s*(\d+(?:\.\d+)?)\s*%/,
+  // Decimal comma too (“99,5% used” in comma-decimal locales); 1–2 fraction digits and the lookbehind keep a
+  // thousands-grouped “1,000%” from matching partially as 0/1 — it stays unread instead of misread.
+  quotaPercent: /(?<![\d.,])(\d+(?:[.,]\d{1,2})?)\s*%\s*(?:used\b|已(?:使)?用)/i,
+  quotaPercentZh: /已(?:使)?用\s*(?<![\d.,])(\d+(?:[.,]\d{1,2})?)\s*%/,
   /** Additional tokens (seen 28/10/2026: “0% used (5B tokens left)”, “Never expires”) — spec rev 8 R69. */
   quotaTokensLeft: /((?:\d[\d.,]*\s*[KMBT]?\s+tokens?\s+left)|(?:剩余|剩餘)\s*\d[\d.,]*\s*[万萬亿億兆KMBT]?\s*(?:个|個)?(?:詞元|词元|符元|令牌|tokens?))/i,
   quotaExpiry: /(never\s+expires?|expires?\s+on\s+[^\n·•|()]+|(?:永不|从不|從不)(?:過|过)期|(?:於|于)\s*[^\n]+?(?:到期|過期|过期))/i,
