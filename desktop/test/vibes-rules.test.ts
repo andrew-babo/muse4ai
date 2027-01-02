@@ -128,6 +128,12 @@ describe("R48 batch parsing never takes another batch's items", () => {
   it("error texts map to refused / quota / generic without echoing the body", () => {
     expect(classifyBatchError("Content violates our policy")).toMatchObject({ cls: "CONTENT_REFUSED", definitive: true });
     expect(classifyBatchError("Daily limit exceeded")).toMatchObject({ cls: "QUOTA_LIMIT" });
+    expect(classifyBatchError("Rate limit reached")).toMatchObject({ cls: "QUOTA_LIMIT" });
+    expect(classifyBatchError("rate-limited, try again later")).toMatchObject({ cls: "QUOTA_LIMIT" });
+    expect(classifyBatchError("You are rate limited")).toMatchObject({ cls: "QUOTA_LIMIT" });
+    expect(classifyBatchError("Video generation failed")).toMatchObject({ cls: "UNKNOWN" });
+    expect(classifyBatchError("This content was moderated")).toMatchObject({ cls: "UNKNOWN" });
+    expect(classifyBatchError("Could not accelerate rendering")).toMatchObject({ cls: "UNKNOWN" });
     expect(classifyHttpError(500, { secret: "x" }, true)).toMatchObject({ cls: "AMBIGUOUS_SUBMIT" });
     expect(classifyHttpError(500, { secret: "x" }, true).message).not.toContain("secret");
     expect(classifyHttpError(429, null, true).cls).toBe("QUOTA_LIMIT");
