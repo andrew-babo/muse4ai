@@ -24,6 +24,7 @@ param(
   [switch]$Gui,
   [switch]$CloseRunning,
   [switch]$NoPath,
+  [switch]$ReportProgress,
   [string]$ResultFile = '',
   [ValidateSet('', 'en', 'vi', 'zh', 'ja', 'ar')]
   [string]$Lang = '',
@@ -61,6 +62,59 @@ function T([string]$en, [string]$vi, [string]$zh, [string]$ja, [string]$ar) {
 }
 
 function Say([string]$msg, [string]$color = 'Gray') { Write-Host $msg -ForegroundColor $color }
+
+# ASCII protocol for the EXE's live output callback. Console/ZIP installs keep their existing output.
+function Send-InstallProgress([string]$stage, [int]$percent = -1) {
+  if ($ReportProgress) {
+    [Console]::Out.WriteLine("MUSE4AI_PROGRESS|$stage|$percent")
+    [Console]::Out.Flush()
+  }
+}
+
+function Expand-AppArchive([string]$archiveFile, [string]$destination) {
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  if (-not $ReportProgress) {
+    [IO.Compression.ZipFile]::ExtractToDirectory($archiveFile, $destination)
+    return
+  }
+  $root = [IO.Path]::GetFullPath($destination).TrimEnd('\') + '\'
+  $archive = [IO.Compression.ZipFile]::OpenRead($archiveFile)
+  try {
+    $total = [long]0
+    foreach ($entry in $archive.Entries) { $total += $entry.Length }
+    $completed = [long]0
+    $lastPercent = -1
+    $buffer = New-Object byte[] (1024 * 1024)
+    foreach ($entry in $archive.Entries) {
+      $targetPath = [IO.Path]::GetFullPath((Join-Path $root $entry.FullName))
+      if (-not $targetPath.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) {
+        throw (T 'The package contains an invalid file path.' 'Gói cài chứa đường dẫn tệp không hợp lệ.' '安装包包含无效的文件路径。' 'パッケージに無効なファイルパスが含まれています。' 'تحتوي الحزمة على مسار ملف غير صالح.')
+      }
+      if (-not $entry.Name) {
+        [IO.Directory]::CreateDirectory($targetPath) | Out-Null
+        continue
+      }
+      [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($targetPath)) | Out-Null
+      $source = $entry.Open()
+      try {
+        $output = [IO.File]::Open($targetPath, [IO.FileMode]::CreateNew)
+        try {
+          while (($count = $source.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $output.Write($buffer, 0, $count)
+            $completed += $count
+            $percent = if ($total -gt 0) { [int][Math]::Floor(100.0 * $completed / $total) } else { 100 }
+            if ($percent -ne $lastPercent) {
+              Send-InstallProgress 'extract' $percent
+              $lastPercent = $percent
+            }
+          }
+        } finally { $output.Dispose() }
+      } finally { $source.Dispose() }
+      [IO.File]::SetLastWriteTime($targetPath, $entry.LastWriteTime.LocalDateTime)
+    }
+  } finally { $archive.Dispose() }
+  if ($lastPercent -ne 100) { Send-InstallProgress 'extract' 100 }
+}
 function Fail([string]$msg) {
   Write-Host ''; Write-Host $msg -ForegroundColor Red
   # The EXE runs this script hidden; it reads this file to show the real reason instead of a generic error.
@@ -261,6 +315,7 @@ function Write-FirstLanguage {
 }
 
 Say (T 'Muse4AI — setup' 'Muse4AI — cài đặt' 'Muse4AI — 安装' 'Muse4AI — セットアップ' 'Muse4AI — التثبيت') 'White'
+Send-InstallProgress 'closing'
 if ((Test-AppRunning) -and $CloseRunning) {
   # Ask the running copy to quit the normal way (same as tray → Quit), so its data is saved; never force-kill.
   Say (T 'Closing Muse4AI…' 'Đang đóng Muse4AI…' '正在关闭 Muse4AI…' 'Muse4AIを終了しています…' 'جارٍ إغلاق Muse4AI…')
@@ -304,6 +359,7 @@ if ($Rollback) {
 }
 
 # ---------------------------------------------------------------- verify package (SHA-256)
+Send-InstallProgress 'verify'
 $sumsFile = Join-Path $here 'SHA256SUMS.txt'
 if (-not (Test-Path $sumsFile)) { Fail (T 'The package is missing SHA256SUMS.txt.' 'Gói cài thiếu tệp SHA256SUMS.txt.' '安装包缺少 SHA256SUMS.txt。' 'パッケージにSHA256SUMS.txtがありません。' 'الحزمة ينقصها ملف SHA256SUMS.txt.') }
 $expected = @{}
@@ -330,14 +386,15 @@ $prevCurrent = if (Test-Path (Join-Path $InstallRoot 'current.txt')) { (Get-Cont
 try {
   Say (T 'Extracting…' 'Đang giải nén…' '正在解压…' '展開しています…' 'جارٍ فك الضغط…')
   # .NET extraction: much faster than Expand-Archive on Windows PowerShell 5.1 for the ~1,000 files of the app.
-  Add-Type -AssemblyName System.IO.Compression.FileSystem
-  [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $here 'app.zip'), $staging)
+  Send-InstallProgress 'extract' 0
+  Expand-AppArchive (Join-Path $here 'app.zip') $staging
   if (-not (Test-Path (Join-Path $staging 'Muse4AI.exe'))) { throw (T 'The package has no Muse4AI.exe' 'Gói thiếu Muse4AI.exe' '安装包中没有 Muse4AI.exe' 'パッケージにMuse4AI.exeがありません' 'الحزمة لا تحتوي على Muse4AI.exe') }
   if (Test-Path $target) {
     $backup = "$target.bak-$([guid]::NewGuid().ToString('N').Substring(0,6))"
     Move-Item -Path $target -Destination $backup
   }
   Move-Item -Path $staging -Destination $target
+  Send-InstallProgress 'shortcuts'
   Register-Shortcuts (Join-Path $target 'Muse4AI.exe')
   Write-Current $version
   if ($backup) { Remove-Item -Recurse -Force $backup }
@@ -359,6 +416,7 @@ try {
 }
 
 # Keep exactly one previous version (R22).
+Send-InstallProgress 'finalize'
 $keepPrev = Get-InstalledVersions | Where-Object { $_.Name -ne "app-$version" } | Select-Object -First 1
 foreach ($d in (Get-InstalledVersions | Where-Object { $_.Name -ne "app-$version" -and (-not $keepPrev -or $_.FullName -ne $keepPrev.FullName) })) {
   try { Remove-Item -Recurse -Force $d.FullName } catch { Say ((T 'Could not remove old version {0} (skipped).' 'Không xoá được bản cũ {0} (bỏ qua).' '无法删除旧版本 {0}（已跳过）。' '旧バージョン{0}を削除できませんでした（スキップしました）。' 'تعذّرت إزالة النسخة القديمة {0} (تم التخطي).') -f $d.Name) 'Yellow' }

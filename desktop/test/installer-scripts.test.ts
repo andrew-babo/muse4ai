@@ -149,9 +149,38 @@ describe("the muse4ai command line on Windows (Build 4.0, AC-API-06)", () => {
     // Only runs from this install folder are ended, and only once the package is verified / the removal starts.
     expect(fn(install, "Stop-CliRuns")).toContain("$_.ExecutablePath.StartsWith($InstallRoot + '\\', [StringComparison]::OrdinalIgnoreCase)");
     expect(install.indexOf("\nStop-CliRuns\n")).toBeGreaterThan(install.indexOf("Package verified"));
-    expect(install.indexOf("\nStop-CliRuns\n")).toBeLessThan(install.indexOf("ExtractToDirectory"));
+    expect(install.indexOf("\nStop-CliRuns\n")).toBeLessThan(install.indexOf("\n  Expand-AppArchive "));
     expect(uninstall.indexOf("\nStop-CliRuns\n")).toBeLessThan(uninstall.indexOf("Remove-Item -Recurse -Force $InstallRoot"));
     expect(uninstall.indexOf("\nStop-CliRuns\n")).toBeGreaterThan(uninstall.indexOf("Set-Busy (T 'Removing Muse4AI…'"));
+  });
+});
+
+describe("live installation progress", () => {
+  it("lets Inno show payload extraction and receives live progress from the shared installer", () => {
+    expect(setup).not.toContain("ExtractTemporaryFiles('*')");
+    expect(setup).toContain('DestDir: "{tmp}"; Flags: ignoreversion deleteafterinstall');
+    expect(setup).toContain('Excludes: "version.txt"; DestDir: "{tmp}";');
+    expect(setup).toContain("AfterInstall: InstallApplication");
+    expect(setup).not.toContain("CurStep = ssPostInstall"); // Post-install exceptions can report success.
+    expect(setup).toContain("ExecAndLogOutput(");
+    expect(setup).toContain("ewWaitUntilTerminated, ExitCode, @InstallProgress)");
+    expect(setup).toContain("-ReportProgress -ResultFile");
+    expect(setup).toContain("npbstMarquee");
+    expect(setup).toContain("WizardForm.ProgressGauge.Position := Percent;");
+  });
+
+  it("keeps completion, launch and the exit code gated on the shared installer's success", () => {
+    expect(setup).toContain("Check: ApplicationReady");
+    expect(setup).toContain("Result := ApplicationInstalled and WizardSilent()");
+    expect(setup).toContain("if ApplicationInstalled then Result := 0 else Result := 1;");
+    expect(setup).toContain("(PageID = wpFinished) and not ApplicationInstalled");
+    expect(setup.indexOf("ApplicationInstalled := True;")).toBeGreaterThan(setup.indexOf("if ExitCode <> 0 then"));
+  });
+
+  it("translates each stage in all five setup languages", () => {
+    for (const stage of ["Closing", "Verifying", "Extracting", "Shortcuts", "Finalizing"]) {
+      for (const locale of ["en", "vi", "zh", "ja", "ar"]) expect(setup).toMatch(new RegExp(`^${locale}\\.${stage}=.+$`, "m"));
+    }
   });
 });
 
