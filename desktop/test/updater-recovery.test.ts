@@ -128,6 +128,38 @@ describe("installer download recovery", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("finishes a complete installer whose connection never signals its end, without asking for an empty range", async () => {
+    const ranges: (string | undefined)[] = [];
+    const onCancel = vi.fn();
+    const u = await setup(async (_url, init) => {
+      ranges.push(init.headers.Range);
+      return stalled(BYTES, onCancel);
+    });
+    const download = u.download();
+    await flush();
+    expect((await download).download).toMatchObject({ state: "ready", received: BYTES.length, error: null });
+    expect(ranges).toEqual([undefined]);
+    expect(onCancel).toHaveBeenCalled();
+    expect(fs.existsSync(partial())).toBe(false);
+    expect(createHash("sha256").update(fs.readFileSync(installed())).digest("hex")).toBe(manifest.sha256);
+    await vi.advanceTimersByTimeAsync(UPDATE_LIMITS.downloadIdleMs * 2);
+    expect(u.status().download.state).toBe("ready");
+  });
+
+  it("finishes a resumed installer whose last range arrives complete but never ends", async () => {
+    const ranges: (string | undefined)[] = [];
+    const u = await setup(async (_url, init) => {
+      ranges.push(init.headers.Range);
+      if (ranges.length === 1) return stalled(BYTES.subarray(0, PREFIX));
+      return new Response(stalled(BYTES.subarray(PREFIX)).body, { status: 206, headers: { "Content-Range": `bytes ${PREFIX}-${BYTES.length - 1}/${BYTES.length}` } });
+    });
+    const download = u.download();
+    await flush();
+    await vi.advanceTimersByTimeAsync(UPDATE_LIMITS.downloadIdleMs + UPDATE_LIMITS.downloadRetryDelaysMs[0]);
+    expect((await download).download).toMatchObject({ state: "ready", received: BYTES.length });
+    expect(ranges).toEqual([undefined, `bytes=${PREFIX}-`]);
+  });
+
   it("stops after two unsuccessful body reconnects rather than leaving the progress frozen", async () => {
     const fetched = vi.fn(async () => stalled());
     const u = await setup(fetched);
@@ -168,10 +200,10 @@ describe("installer download recovery", () => {
       await vi.advanceTimersByTimeAsync(UPDATE_LIMITS.downloadIdleMs - 1);
       stream.enqueue(BYTES.subarray(start, start + 100_000));
       await flush();
-      expect(u.status().download.state).toBe("downloading");
+      // The last chunk completes the installer: it is verified at once, without waiting for the stream to close.
+      expect(u.status().download.state).toBe(start + 100_000 >= BYTES.length ? "ready" : "downloading");
       expect(u.status().download.retry).toBeUndefined();
     }
-    stream.close();
     expect((await download).download.state).toBe("ready");
     expect(fetched).toHaveBeenCalledOnce();
   });

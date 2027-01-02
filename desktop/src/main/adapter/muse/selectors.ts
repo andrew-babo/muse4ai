@@ -75,6 +75,8 @@ export const TEXT = {
   // thousands-grouped “1,000%” from matching partially as 0/1 — it stays unread instead of misread.
   quotaPercent: /(?<![\d.,])(\d+(?:[.,]\d{1,2})?)\s*%\s*(?:used\b|已(?:使)?用)/i,
   quotaPercentZh: /已(?:使)?用\s*(?<![\d.,])(\d+(?:[.,]\d{1,2})?)\s*%/,
+  /** Any “… % used” line, readable or not: a figure the strict patterns refuse still ends the search, so a later part's percent is never taken for it. */
+  quotaPercentLine: /%\s*(?:used\b|已(?:使)?用)|已(?:使)?用\s*[\d.,\s]*%/i,
   /** Additional tokens (seen 28/10/2026: “0% used (5B tokens left)”, “Never expires”) — spec rev 8 R69. */
   quotaTokensLeft: /((?:\d[\d.,]*\s*[KMBT]?\s+tokens?\s+left)|(?:剩余|剩餘)\s*\d[\d.,]*\s*[万萬亿億兆KMBT]?\s*(?:个|個)?(?:詞元|词元|符元|令牌|tokens?))/i,
   quotaExpiry: /(never\s+expires?|expires?\s+on\s+[^\n·•|()]+|(?:永不|从不|從不)(?:過|过)期|(?:於|于)\s*[^\n]+?(?:到期|過期|过期))/i,

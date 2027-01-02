@@ -77,6 +77,15 @@ describe("AC-QTA-01: Usage panel → weekly + additional parts", () => {
     // Thousands-grouped text is not a percent we can trust: unread, never partially matched as 0 or 1.
     expect(parseQuota(panel("1,000% used"), NOW).usedPercent).toBeUndefined();
   });
+  it("a percent line that cannot be read ends the search even when the additional heading is not recognised", () => {
+    const bare = (weekly: string) => `Free plan\nWeekly limit resets on Nov 2\n${weekly}\nNever expires\n0% used (5B tokens left)\nUpgrade`;
+    expect(parseQuota(bare("1,000% used"), NOW).usedPercent).toBeUndefined(); // not the later 0
+    expect(parseQuota(bare("99,555% used"), NOW).usedPercent).toBeUndefined();
+    expect(parseQuota(bare("99.5.1% used"), NOW).usedPercent).toBeUndefined();
+    expect(parseQuota("用量\n免费计划\n每周额度将于 11月2日 重置\n已用 1,000%\n已用 0%\n语言", NOW).usedPercent).toBeUndefined();
+    // A line without a percent figure is still skipped, so the real figure after it is read.
+    expect(parseQuota(bare("Usage this week\n42% used"), NOW).usedPercent).toBe(42);
+  });
   it("reset labels → earliest local time; a date that cannot be a weekly reset stays label-only", () => {
     expect(resetLabelToTime("Nov 2", NOW)).toBe(local(2026, 11, 2));
     expect(resetLabelToTime("November 2", NOW)).toBe(local(2026, 11, 2));

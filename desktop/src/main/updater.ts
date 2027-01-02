@@ -414,6 +414,9 @@ export class Updater {
               last = this.now();
               this.changed();
             }
+            // Every byte is here: verify now instead of waiting for an end-of-stream that a stalled connection may
+            // never send — a reconnect from this offset would ask for an empty range and fail a complete file.
+            if (this.dl.received === m.bytes) break;
           }
           if (this.dl.received !== m.bytes) throw new DownloadTransportError("truncated", "Response ended before the installer was complete");
         } catch (e) {
