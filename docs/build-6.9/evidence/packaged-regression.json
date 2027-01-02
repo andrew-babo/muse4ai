@@ -1,0 +1,48 @@
+{
+  "PASS": true,
+  "platform": "win32",
+  "runtime": "45.8.2",
+  "bundle_sha256": "f8b427ab16d4914d29704abbb2567a6fc28af3ab40d21259b07877f19320b26f",
+  "checks": [
+    {
+      "name": "malformed vault preserves exact original bytes",
+      "PASS": true
+    },
+    {
+      "name": "existing empty and unknown entries are unreadable, not absent",
+      "PASS": true
+    },
+    {
+      "name": "failed fsync restores memory and disk and removes temporary file",
+      "PASS": true
+    },
+    {
+      "name": "manual control restores ready and retries failed hide safely",
+      "PASS": true
+    },
+    {
+      "name": "manual control restores paused and retries failed hide safely",
+      "PASS": true
+    },
+    {
+      "name": "manual control restores cooling_down and retries failed hide safely",
+      "PASS": true
+    },
+    {
+      "name": "manual control restores limit_reached and retries failed hide safely",
+      "PASS": true
+    },
+    {
+      "name": "cooldown written during control wins over original ready",
+      "PASS": true
+    },
+    {
+      "name": "removed account cleans ownership even after hide failure",
+      "PASS": true
+    }
+  ],
+  "verified_zip_bundle_sha256": "f8b427ab16d4914d29704abbb2567a6fc28af3ab40d21259b07877f19320b26f",
+  "version": "2.1.1-beta.11",
+  "source": "947aac97e0916bebbefe34cc6d9a0cd2073f774b",
+  "ci": 53230191037
+}

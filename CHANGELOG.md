@@ -14,6 +14,12 @@ All notable changes to Muse4AI, newest first. Downloads and the Vietnamese notes
 - Dependencies refreshed: @tanstack/react-virtual, lucide-react and vite, plus the Be Vietnam Pro and JetBrains Mono web fonts (PRs #66, #67, #68).
 - Unsigned Windows EXE/ZIP; the Linux x64 archive and the macOS zip are experimental. Every release's macOS zip is built, installed, started and quit on a macOS 15 machine; signing in to the real Muse on a Mac has not been tested by us.
 
+Installer `muse4ai-setup-win-x64.exe` · 177.0 MB · SHA-256 `409FC466F747E24D4CAF3D485F7B1F0BE69F172B72219ACA19E4264F1975383C`
+
+Linux x64 archive (experimental) `muse4ai-linux-x64.tar.gz` · 140.3 MB · SHA-256 `2266e09ff0d145e666b339365fe983ea0f5f4f840548100e200e466b1e231cfc`
+
+macOS Apple-silicon zip (experimental, unsigned) `muse4ai-mac-arm64.zip` · 136.5 MB · SHA-256 `24eb4397174910e60c62574f6ff993c9db9eca9285a66554e4871bad69c04177`
+
 ## 2.1.1-beta.10 — 2027-01-01
 
 - Saved secrets: a malformed vault or an unreadable entry is reported without overwriting the existing file. Failed writes preserve the previous file (issue #55; thanks to 20241714221, PR #57).

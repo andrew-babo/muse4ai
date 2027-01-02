@@ -1,0 +1,16 @@
+{
+  "installed": true,
+  "version": "2.1.1-beta.11",
+  "source": "947aac97e0916bebbefe34cc6d9a0cd2073f774b",
+  "installer_sha256": "409fc466f747e24d4caf3d485f7b1f0be69f172b72219aca19e4264f1975383c",
+  "data_preserved": true,
+  "health_ok": true,
+  "inventory_after": {
+    "schema": 9,
+    "employees": 4,
+    "accounts": 8,
+    "employee_digest": "e3d4c8239a60a031d4e68c80823a62d1866069ecdf596830e2fb20fd3c22d7c5",
+    "account_digest": "d8de85203db9dc44f8428c67a61cb0ee50024c87afa8151ec91766a8a1ce3027",
+    "vault_sha256": "f0d4eac95b1af9d3fc99f94a2b505251680d39ebbc79dbee846933f2c2d1aa75"
+  }
+}

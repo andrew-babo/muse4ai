@@ -1,0 +1,8 @@
+{
+  "result": "ok titles=[ | تثبيت - Muse4AI ‪2.1.1-beta.11‬] left=0 installed=2.1.1-beta.11",
+  "screenshots": [
+    "/mnt/documents/.lovable/beta11-run/rel/shots/setup-ar.png"
+  ],
+  "visual_verified": true,
+  "visual_review": "Native title displays Muse4AI 2.1.1-beta.11 left-to-right; Arabic installer body and controls are RTL."
+}

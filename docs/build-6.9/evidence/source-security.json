@@ -1,0 +1,28 @@
+{
+  "source": "947aac97e0916bebbefe34cc6d9a0cd2073f774b",
+  "run": 53228266773,
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "Dependency vulnerabilities",
+      "conclusion": "success"
+    },
+    {
+      "name": "Leaked keys and passwords",
+      "conclusion": "success"
+    },
+    {
+      "name": "Tests and type check",
+      "conclusion": "success"
+    },
+    {
+      "name": "Live service check",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Open an issue when the weekly audit fails",
+      "conclusion": "skipped"
+    }
+  ],
+  "note": "Live service check skipped by workflow on source preparation; separate published browser/CDN checks required."
+}

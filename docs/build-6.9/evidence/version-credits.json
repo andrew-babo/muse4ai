@@ -1,0 +1,26 @@
+{
+  "version": "2.1.1-beta.11",
+  "version_check": true,
+  "checks": [
+    {
+      "lang": "en",
+      "PASS": true
+    },
+    {
+      "lang": "vi",
+      "PASS": true
+    },
+    {
+      "lang": "zh",
+      "PASS": true
+    },
+    {
+      "lang": "ja",
+      "PASS": true
+    },
+    {
+      "lang": "ar",
+      "PASS": true
+    }
+  ]
+}

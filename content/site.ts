@@ -35,9 +35,19 @@ export const RELEASES: Release[] = [
 {
   "version": "2.1.1-beta.11",
   "date": "2027-01-02",
-  "bytes": null,
-  "sha256": null,
-  "url": null,
+  "bytes": 176964275,
+  "sha256": "409FC466F747E24D4CAF3D485F7B1F0BE69F172B72219ACA19E4264F1975383C",
+  "url": "/__l5e/assets-v1/4ee9cf6f-70eb-40ec-a813-2a5d4dfcaac0/muse4ai-setup-win-x64.exe",
+  "linux": {
+    "url": "/__l5e/assets-v1/985a6b77-9ac5-4d9e-adf8-9c994fdf3c62/muse4ai-linux-x64.tar.gz",
+    "bytes": 140338035,
+    "sha256": "2266e09ff0d145e666b339365fe983ea0f5f4f840548100e200e466b1e231cfc"
+  },
+  "mac": {
+    "url": "/__l5e/assets-v1/2adc5c24-896f-468d-885d-8e6fc17875e8/muse4ai-mac-arm64.zip",
+    "bytes": 136484217,
+    "sha256": "24eb4397174910e60c62574f6ff993c9db9eca9285a66554e4871bad69c04177"
+  },
   "notes": [
     {
       "en": "Usage quota: a percent written with a comma (99,5%) is read correctly, and a line the app cannot parse is left blank instead of showing another section's 0% (issue #58; thanks to xcdr-123, PR #59).",

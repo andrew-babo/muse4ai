@@ -1,0 +1,34 @@
+{
+  "run": 53228266856,
+  "attempt": 2,
+  "status": "completed",
+  "conclusion": "success",
+  "source": "947aac97e0916bebbefe34cc6d9a0cd2073f774b",
+  "jobs": [
+    {
+      "name": "macOS zip (Apple silicon, experimental)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "macOS tunnel helper (cloudflared, Apple silicon)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Linux tar.gz",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ]
+}
