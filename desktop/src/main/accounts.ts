@@ -803,14 +803,14 @@ export class AccountManager implements AccountUi {
     return (await this.lookupProxyExitIp(s, proxy, creds)) ?? { ip: null, country: null };
   }
 
-  async exitIpForProxy(proxyId: string): Promise<{ ip: string | null; country: string | null }> {
+  async exitIpForProxy(proxyId: string, refresh = false): Promise<{ ip: string | null; country: string | null }> {
     const proxy = this.host.getProxy(proxyId);
     if (!proxy) throw new Error("Không còn proxy này");
     const s = session.fromPartition(`proxyexit-${proxy.id}-${++this.proxyExitIpSessionSeq}`);
     try {
       await s.setProxy({ mode: "fixed_servers", proxyRules: proxyRulesFor(proxy), proxyBypassRules: "<-loopback>" });
       const creds = this.host.creds(proxy.id);
-      return (await this.lookupProxyExitIp(s, proxy, creds)) ?? { ip: null, country: null };
+      return (await this.lookupProxyExitIp(s, proxy, creds, refresh)) ?? { ip: null, country: null };
     } finally {
       await s.clearStorageData().catch(() => undefined);
     }
@@ -909,11 +909,11 @@ export class AccountManager implements AccountUi {
     });
   }
 
-  private lookupProxyExitIp(s: Session, p: Proxy, creds: ProxyCreds): Promise<ProxyExitIp | null> {
+  private lookupProxyExitIp(s: Session, p: Proxy, creds: ProxyCreds, refresh = false): Promise<ProxyExitIp | null> {
     const key = this.proxyExitIpKey(p, creds);
     const now = Date.now();
     const cached = this.proxyExitIpCache.get(key);
-    if (cached && cached.expiresAt > now) return Promise.resolve(cached.value);
+    if (!refresh && cached && cached.expiresAt > now) return Promise.resolve(cached.value);
     if (cached) this.proxyExitIpCache.delete(key);
     for (const [cachedKey, entry] of this.proxyExitIpCache) {
       if (entry.expiresAt <= now) this.proxyExitIpCache.delete(cachedKey);

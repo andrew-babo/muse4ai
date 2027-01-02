@@ -112,6 +112,8 @@ export default {
   "Tạm thời không khả dụng": "一時的に利用できません",
   "Cập nhật vừa xong": "たった今更新",
   "Cập nhật lúc {time}": "{time}に更新",
+  "Cập nhật IP": "IPを更新",
+  "Đang cập nhật…": "更新中…",
   "Cập nhật {minutes} phút trước": "{minutes}分前に更新",
   "Tiếp tục nhận việc": "ジョブの受付を再開",
   "Tạm dừng nhận việc": "ジョブの受付を一時停止",

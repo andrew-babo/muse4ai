@@ -197,9 +197,9 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
               <>
                 <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
                 {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label}
-                {!isDirectProxy(proxy) && proxy.health === "healthy" && proxy.lastTestedAt !== null ? (
-                  <span className="font-mono text-xs text-ink-2" title={t("Độ trễ kết nối proxy")}>
-                    {t("Độ trễ kết nối proxy")} {proxy.latencyMs == null ? t("Tạm thời không khả dụng") : formatLatency(proxy.latencyMs)}
+                {!isDirectProxy(proxy) && proxy.health === "healthy" && proxy.latencyMs != null ? (
+                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Độ trễ kết nối proxy")}>
+                    {formatLatency(proxy.latencyMs)}
                   </span>
                 ) : null}
               </>

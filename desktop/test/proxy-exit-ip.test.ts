@@ -27,6 +27,7 @@ describe("shared on-demand proxy exit IP state", () => {
   it("keeps both account and proxy-pool requests on the existing exit-IP IPC", () => {
     expect(COMMANDS["account.exitIp"].safeParse({ id: "account-test" }).success).toBe(true);
     expect(COMMANDS["account.exitIp"].safeParse({ proxyId: proxy.id }).success).toBe(true);
+    expect(COMMANDS["account.exitIp"].safeParse({ proxyId: proxy.id, refresh: true }).success).toBe(true);
     expect(COMMANDS["account.exitIp"].safeParse({}).success).toBe(false);
   });
 
@@ -65,6 +66,31 @@ describe("shared on-demand proxy exit IP state", () => {
     await requestProxyExitIp(proxy, load);
 
     expect(load).toHaveBeenCalledTimes(2);
+    expect(getProxyExitIpState(proxy.id, proxyExitIpConfigKey(proxy))).toMatchObject({
+      status: "success",
+      result: { ip: "203.0.113.5", country: "CA" },
+    });
+  });
+
+  it("forces a refresh while keeping the previous exit IP visible until the new result arrives", async () => {
+    let finish!: (result: { ip: string; country: string }) => void;
+    const load = vi.fn()
+      .mockResolvedValueOnce({ ip: "203.0.113.4", country: "US" })
+      .mockImplementationOnce(() => new Promise<{ ip: string; country: string }>((resolve) => { finish = resolve; }));
+    await requestProxyExitIp(proxy, load);
+    const before = getProxyExitIpState(proxy.id, proxyExitIpConfigKey(proxy));
+
+    const refresh = requestProxyExitIp(proxy, load, { refresh: true });
+    await Promise.resolve();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(getProxyExitIpState(proxy.id, proxyExitIpConfigKey(proxy))).toMatchObject({
+      status: "loading",
+      result: { ip: "203.0.113.4", country: "US" },
+      checkedAt: before.checkedAt,
+    });
+
+    finish({ ip: "203.0.113.5", country: "CA" });
+    await refresh;
     expect(getProxyExitIpState(proxy.id, proxyExitIpConfigKey(proxy))).toMatchObject({
       status: "success",
       result: { ip: "203.0.113.5", country: "CA" },

@@ -531,8 +531,8 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
               <col className="w-[40px]" />
               <col className="w-[64px]" />
               <col />
-              <col className="w-[104px]" />
-              <col className="w-[136px]" />
+              <col className="w-[116px]" />
+              <col className="w-[168px]" />
               <col className="w-[116px]" />
               <col className="w-[48px]" />
             </colgroup>
@@ -596,10 +596,8 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                           <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
                         </span>
                       )}
-                      {p.health === "healthy" && p.lastTestedAt !== null && !direct && (
-                        <div className="mt-0.5 whitespace-nowrap text-xs text-ink-3">
-                          {t("Độ trễ kết nối proxy")} {p.latencyMs == null ? t("Tạm thời không khả dụng") : formatLatency(p.latencyMs)}
-                        </div>
+                      {p.health === "healthy" && !direct && p.latencyMs != null && (
+                        <span className="ms-1 whitespace-nowrap text-xs text-ink-3">{formatLatency(p.latencyMs)}</span>
                       )}
                       {p.health === "failed" && p.lastError && (
                         <div className="mt-0.5 truncate text-xs text-danger-ink" title={t(p.lastError)}>
@@ -607,7 +605,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 pe-3 font-mono text-xs text-ink-2">
+                    <td className="min-w-0 py-2 pe-3 font-mono text-xs text-ink-2">
                       <ProxyExitIp proxy={p} compact />
                     </td>
                     <td className="py-2.5 pe-2">

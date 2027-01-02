@@ -112,6 +112,8 @@ export default {
   "Tạm thời không khả dụng": "غير متاح مؤقتًا",
   "Cập nhật vừa xong": "حُدّث للتو",
   "Cập nhật lúc {time}": "حُدّث في {time}",
+  "Cập nhật IP": "تحديث IP",
+  "Đang cập nhật…": "جارٍ التحديث…",
   "Cập nhật {minutes} phút trước": "حُدّث قبل {minutes} دقيقة",
   "Tiếp tục nhận việc": "استئناف قبول المهام",
   "Tạm dừng nhận việc": "إيقاف قبول المهام مؤقتًا",

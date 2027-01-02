@@ -143,7 +143,7 @@ export interface CoordinatorDeps {
   /** Build 4.0 (AC-LNX-03): how this machine keeps secrets, for Cài đặt › Bảo mật. */
   secretStore?: () => SecretStore;
   testProxy: (proxyId: string) => Promise<ProxyTestResult>;
-  exitIpForProxy?: (proxyId: string) => Promise<{ ip: string | null; country: string | null }>;
+  exitIpForProxy?: (proxyId: string, refresh?: boolean) => Promise<{ ip: string | null; country: string | null }>;
   emit: (type: string, payload: unknown) => void;
   notify: (n: Notice) => void;
   log: (level: "info" | "warn" | "error", scope: string, msg: string, data?: Record<string, unknown>) => void;
@@ -2975,14 +2975,14 @@ export class Coordinator {
     }
   }
 
-  async exitIpForProxy(id: string): Promise<{ ip: string | null; country: string | null }> {
+  async exitIpForProxy(id: string, refresh = false): Promise<{ ip: string | null; country: string | null }> {
     const proxy = this.repo.getProxy(id);
     if (!proxy) throw new CommandError("Không còn proxy này", "not_found");
     if (proxy.health !== "healthy") {
       throw new CommandError("Proxy chưa kết nối được", "proxy_failed");
     }
     try {
-      if (this.d.exitIpForProxy) return await this.d.exitIpForProxy(id);
+      if (this.d.exitIpForProxy) return await this.d.exitIpForProxy(id, refresh);
       const account = this.repo.accountsOnProxy(id)[0];
       if (!account) throw new CommandError("Chưa có tài khoản dùng proxy này", "no_account");
       return await this.exitIp(account.id);

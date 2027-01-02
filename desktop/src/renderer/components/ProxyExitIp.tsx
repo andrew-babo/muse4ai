@@ -1,6 +1,6 @@
 import { Globe } from "lucide-react";
 import { useCallback, useSyncExternalStore } from "react";
-import { formatDateTime } from "@shared/format";
+import { formatDateTime, formatTime } from "@shared/format";
 import { t } from "@shared/i18n";
 import type { Proxy } from "@shared/types";
 import { Button, Spinner } from "./ui";
@@ -15,9 +15,9 @@ export function ProxyExitIp({ proxy, compact = false }: { proxy: Proxy; compact?
   const visible = proxy.health === "healthy" ? state : { status: "idle" as const, result: null, checkedAt: null };
   const disabled = proxy.health !== "healthy" || visible.status === "loading";
   const label = visible.status === "loading"
-    ? t("Đang truy vấn…")
+    ? t("Đang cập nhật…")
     : visible.status === "success"
-      ? t("Xem lại IP ra")
+      ? t("Cập nhật IP")
       : visible.status === "unavailable"
         ? t("Thử lại IP")
         : t("Xem IP ra");
@@ -30,24 +30,34 @@ export function ProxyExitIp({ proxy, compact = false }: { proxy: Proxy; compact?
         className="h-7 px-2 text-xs"
         icon={visible.status === "loading" ? <Spinner /> : <Globe className="size-4" />}
         disabled={disabled}
+        title={label}
         onClick={() => {
-          void requestProxyExitIp(proxy, () => call("account.exitIp", { proxyId: proxy.id }, { quiet: true }));
+          void requestProxyExitIp(
+            proxy,
+            () => call("account.exitIp", { proxyId: proxy.id, refresh: visible.status === "success" }, { quiet: true }),
+            { refresh: visible.status === "success" },
+          );
         }}
       >
         {label}
       </Button>
-      <div className="break-all font-mono text-xs text-ink" aria-live="polite">
-        {visible.status === "loading"
-          ? t("Đang truy vấn…")
-          : visible.status === "success" && visible.result?.ip
-            ? `${visible.result.ip}${visible.result.country ? ` · ${visible.result.country}` : ""}`
-            : visible.status === "unavailable"
-              ? t("Tạm thời không khả dụng")
+      <div className="flex min-w-0 items-center gap-1.5" aria-live="polite">
+        <span className="min-w-0 break-all font-mono text-xs text-ink">
+          {visible.status === "loading" && !visible.result
+            ? t("Đang truy vấn…")
+            : (visible.status === "success" || visible.status === "loading") && visible.result?.ip
+              ? `${visible.result.ip}${visible.result.country ? ` · ${visible.result.country}` : ""}`
               : "—"}
-      </div>
-      {visible.status === "success" && visible.checkedAt !== null && (
-        <div className="text-xs text-ink-3">{t("Cập nhật lúc {time}", { time: formatDateTime(visible.checkedAt) })}</div>
+        </span>
+      {visible.checkedAt !== null && (visible.status === "success" || visible.status === "loading") && (
+        <span
+          className="shrink-0 text-[10px] leading-4 text-ink-3"
+          title={t("Cập nhật lúc {time}", { time: formatDateTime(visible.checkedAt) })}
+        >
+          {formatTime(visible.checkedAt)}
+        </span>
       )}
+      </div>
     </div>
   );
 }

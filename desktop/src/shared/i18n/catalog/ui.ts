@@ -128,6 +128,8 @@ export default {
   "Tạm thời không khả dụng": "Temporarily unavailable",
   "Cập nhật vừa xong": "Updated just now",
   "Cập nhật lúc {time}": "Updated at {time}",
+  "Cập nhật IP": "Refresh IP",
+  "Đang cập nhật…": "Refreshing…",
   "Cập nhật {minutes} phút trước": "Updated {minutes} {minutes|minute|minutes} ago",
   "Tiếp tục nhận việc": "Resume accepting jobs",
   "Tạm dừng nhận việc": "Pause accepting jobs",

@@ -51,16 +51,22 @@ export function invalidateProxyExitIp(proxyId: string): void {
 export function requestProxyExitIp(
   proxy: Proxy,
   load: () => Promise<ProxyExitIpResult | undefined>,
+  options: { refresh?: boolean } = {},
 ): Promise<void> {
   const configKey = proxyExitIpConfigKey(proxy);
   const current = states.get(proxy.id);
-  if (current?.configKey === configKey && current.state.status === "success" && current.expiresAt > Date.now()) {
+  if (!options.refresh && current?.configKey === configKey && current.state.status === "success" && current.expiresAt > Date.now()) {
     return Promise.resolve();
   }
   const existing = requests.get(proxy.id);
   if (existing?.configKey === configKey) return existing.promise;
 
-  const loading = { status: "loading", result: null, checkedAt: null } satisfies ProxyExitIpState;
+  const previous = options.refresh && current?.configKey === configKey ? current.state : null;
+  const loading = {
+    status: "loading",
+    result: previous?.result ?? null,
+    checkedAt: previous?.checkedAt ?? null,
+  } satisfies ProxyExitIpState;
   states.set(proxy.id, { configKey, state: loading, expiresAt: 0 });
   publish(proxy.id);
 

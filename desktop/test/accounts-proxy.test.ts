@@ -252,6 +252,19 @@ describe("account proxy connectivity test", () => {
     expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(2);
   });
 
+  it("forces a new provider lookup when the user explicitly refreshes a cached exit IP", async () => {
+    mockState.fixtures.push(
+      { statusCode: 200, body: "ip=203.0.113.4\nloc=US\n" },
+      { statusCode: 200, body: "ip=203.0.113.5\nloc=CA\n" },
+    );
+
+    const current = accountManager();
+    await expect(current.exitIpForProxy(proxy.id)).resolves.toEqual({ ip: "203.0.113.4", country: "US" });
+    await expect(current.exitIpForProxy(proxy.id, true)).resolves.toEqual({ ip: "203.0.113.5", country: "CA" });
+
+    expect(mockState.requests.filter(({ url }) => url === "https://www.cloudflare.com/cdn-cgi/trace")).toHaveLength(2);
+  });
+
   it("does not cache a failed two-provider lookup and lets the user retry", async () => {
     mockState.fixtures.push(
       { statusCode: 429, body: '{"error":"rate limit"}' },

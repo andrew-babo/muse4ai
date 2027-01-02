@@ -128,6 +128,8 @@ export default {
   "Tạm thời không khả dụng": "暂时不可用",
   "Cập nhật vừa xong": "刚刚更新",
   "Cập nhật lúc {time}": "更新时间：{time}",
+  "Cập nhật IP": "刷新 IP",
+  "Đang cập nhật…": "正在刷新…",
   "Cập nhật {minutes} phút trước": "{minutes} 分钟前更新",
   "Tiếp tục nhận việc": "恢复接任务",
   "Tạm dừng nhận việc": "暂停接任务",
