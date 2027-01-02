@@ -1,0 +1,35 @@
+{
+  "product": "Muse4AI",
+  "version": "2.1.1-beta.11",
+  "date": "2027-01-02",
+  "url": "https://muse4ai.andrewbabo.com/__l5e/assets-v1/4ee9cf6f-70eb-40ec-a813-2a5d4dfcaac0/muse4ai-setup-win-x64.exe",
+  "sha256": "409FC466F747E24D4CAF3D485F7B1F0BE69F172B72219ACA19E4264F1975383C",
+  "bytes": 176964275,
+  "notes": [
+    {
+      "en": "Usage quota: a percent written with a comma (99,5%) is read correctly, and a line the app cannot parse is left blank instead of showing another section's 0% (issue #58; thanks to xcdr-123, PR #59).",
+      "vi": "H\u1ea1n m\u1ee9c s\u1eed d\u1ee5ng: ph\u1ea7n tr\u0103m vi\u1ebft theo ki\u1ec3u d\u1ea5u ph\u1ea9y (99,5%) \u0111\u01b0\u1ee3c \u0111\u1ecdc \u0111\u00fang, v\u00e0 d\u00f2ng kh\u00f4ng \u0111\u1ecdc \u0111\u01b0\u1ee3c s\u1ebd \u0111\u1ec3 tr\u1ed1ng thay v\u00ec hi\u1ec7n 0% c\u1ee7a ph\u1ea7n kh\u00e1c (issue #58; c\u1ea3m \u01a1n xcdr-123, PR #59)."
+    },
+    {
+      "en": "In-app updates no longer stall: a download that stops making progress is resumed with a bounded, verified retry, and a file that has already arrived in full is checked immediately instead of being deleted (issue #65; thanks to bigxinyuan222, PR #62, with maintainer follow-ups).",
+      "vi": "C\u1eadp nh\u1eadt trong app kh\u00f4ng c\u00f2n b\u1ecb \u0111\u1ee9ng: t\u1ea3i d\u1eebng ti\u1ebfn \u0111\u1ed9 \u0111\u01b0\u1ee3c th\u1eed l\u1ea1i c\u00f3 gi\u1edbi h\u1ea1n v\u00e0 c\u00f3 ki\u1ec3m tra, c\u00f2n t\u1ec7p \u0111\u00e3 nh\u1eadn \u0111\u1ee7 th\u00ec \u0111\u01b0\u1ee3c ki\u1ec3m ngay thay v\u00ec xo\u00e1 \u0111i (issue #65; c\u1ea3m \u01a1n bigxinyuan222, PR #62, k\u00e8m ph\u1ea7n s\u1eeda b\u1ed5 sung)."
+    },
+    {
+      "en": "Vibes no longer reports \"out of quota\" from a word that merely contains a quota term; matches now need whole words (issue #60; thanks to xcdr-123, PR #61).",
+      "vi": "Vibes kh\u00f4ng c\u00f2n b\u00e1o \"h\u1ebft l\u01b0\u1ee3t\" v\u00ec m\u1ed9t t\u1eeb ch\u1ec9 ch\u1ee9a m\u1ed9t ph\u1ea7n c\u1ee7a c\u1ee5m t\u1eeb h\u1ea1n m\u1ee9c; gi\u1edd ph\u1ea3i kh\u1edbp c\u1ea3 t\u1eeb (issue #60; c\u1ea3m \u01a1n xcdr-123, PR #61)."
+    },
+    {
+      "en": "Prompt length counts characters, not UTF-16 code units, so emoji-heavy prompts are measured the same way everywhere (issue #63; thanks to 20241714221, PR #64).",
+      "vi": "\u0110\u1ed9 d\u00e0i c\u00e2u l\u1ec7nh \u0111\u1ebfm theo k\u00fd t\u1ef1, kh\u00f4ng theo \u0111\u01a1n v\u1ecb UTF-16, n\u00ean c\u00e2u l\u1ec7nh nhi\u1ec1u emoji \u0111\u01b0\u1ee3c \u0111o gi\u1ed1ng nhau \u1edf m\u1ecdi n\u01a1i (issue #63; c\u1ea3m \u01a1n 20241714221, PR #64)."
+    },
+    {
+      "en": "Dependencies refreshed: @tanstack/react-virtual, lucide-react and vite, plus the Be Vietnam Pro and JetBrains Mono web fonts (PRs #66, #67, #68).",
+      "vi": "C\u1eadp nh\u1eadt th\u01b0 vi\u1ec7n: @tanstack/react-virtual, lucide-react v\u00e0 vite, c\u00f9ng ph\u00f4ng ch\u1eef Be Vietnam Pro v\u00e0 JetBrains Mono (PR #66, #67, #68)."
+    },
+    {
+      "en": "Unsigned Windows EXE/ZIP; the Linux x64 archive and the macOS zip are experimental. Every release's macOS zip is built, installed, started and quit on a macOS 15 machine; signing in to the real Muse on a Mac has not been tested by us.",
+      "vi": "EXE/ZIP Windows ch\u01b0a k\u00fd s\u1ed1; g\u00f3i Linux x64 v\u00e0 g\u00f3i zip macOS l\u00e0 b\u1ea3n th\u1eed nghi\u1ec7m. G\u00f3i macOS c\u1ee7a m\u1ed7i b\u1ea3n ph\u00e1t h\u00e0nh \u0111\u01b0\u1ee3c d\u1ef1ng, c\u00e0i, m\u1edf v\u00e0 tho\u00e1t tr\u00ean m\u1ed9t m\u00e1y macOS 15; \u0111\u0103ng nh\u1eadp Muse th\u1eadt tr\u00ean Mac th\u00ec ch\u00fang t\u00f4i ch\u01b0a th\u1eed."
+    }
+  ],
+  "page": "https://muse4ai.andrewbabo.com/download"
+}

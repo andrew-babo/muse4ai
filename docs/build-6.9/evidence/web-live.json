@@ -1,0 +1,92 @@
+[
+  {
+    "lang": "en",
+    "width": 1280,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "en",
+    "width": 393,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "vi",
+    "width": 1280,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "vi",
+    "width": 393,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "zh",
+    "width": 1280,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "zh",
+    "width": 393,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "ja",
+    "width": 1280,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "ja",
+    "width": 393,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "ar",
+    "width": 1280,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  },
+  {
+    "lang": "ar",
+    "width": 393,
+    "version": "2.1.1-beta.11",
+    "links_and_hashes": true,
+    "changelog_credits": true,
+    "overflow_px": 0,
+    "PASS": true
+  }
+]
