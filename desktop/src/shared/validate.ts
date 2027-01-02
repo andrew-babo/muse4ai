@@ -78,11 +78,12 @@ export const MIME_EXT: Record<string, string> = {
   "video/quicktime": "mov",
 };
 
-/** Account alias: required, 1–32 chars, unique case-insensitively (AC-ACC-01). */
+/** Account alias: required, 1–32 user-visible characters, unique case-insensitively (AC-ACC-01). */
 export function validateAlias(raw: string, existing: string[], selfAlias?: string): Check<string> {
   const v = (raw ?? "").trim();
   if (v.length === 0) return { ok: false, reason: "Nhập tên gọi" };
-  if (v.length > ALIAS_MAX) return { ok: false, reason: `Tên gọi tối đa ${ALIAS_MAX} ký tự` };
+  const len = charCount(v);
+  if (len > ALIAS_MAX) return { ok: false, reason: `Tên gọi tối đa ${ALIAS_MAX} ký tự` };
   const lower = v.toLocaleLowerCase("vi");
   if (existing.some((e) => e.toLocaleLowerCase("vi") === lower && e !== selfAlias)) return { ok: false, reason: `Đã có tài khoản tên “${v}”` };
   return { ok: true, value: v };
