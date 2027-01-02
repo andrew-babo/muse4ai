@@ -140,6 +140,7 @@ export function Accounts() {
 function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onProxy, onRemove, onTakeover }: { account: Account; proxy: Proxy | null; sharedWith: string[]; highlight: boolean; onRename: () => void; onProxy: () => void; onRemove: () => void; onTakeover: () => void }) {
   const st = accountStatus(a);
   const [checking, setChecking] = useState(false);
+  const [checkingProxy, setCheckingProxy] = useState(false);
   const needsLogin = a.state === "new" || a.state === "needs_login";
   const caps = (Object.keys(CAPABILITY_LABEL) as CapabilityKey[]).filter((k) => !k.startsWith("vibes.") && a.capabilities[k]);
   const qv = quotaView(a.quota, Date.now());
@@ -192,16 +193,28 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-[12px] bg-ink/4 px-3 py-2">
           <dt className="text-xs text-ink-2">{t("Proxy")}</dt>
-          <dd className="mt-0.5 flex items-center gap-1.5 truncate text-ink">
+          <dd className="mt-0.5 flex items-center gap-1.5 text-ink">
             {proxy ? (
               <>
                 <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
-                {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label}
+                <span className="min-w-0 truncate">{isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label}</span>
                 {!isDirectProxy(proxy) && proxy.health === "healthy" && proxy.latencyMs != null ? (
-                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Độ trễ kết nối proxy")}>
-                    {formatLatency(proxy.latencyMs)}
+                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Đến Muse")}>
+                    {t("Đến Muse {value}", { value: formatLatency(proxy.latencyMs) })}
                   </span>
                 ) : null}
+                {!isDirectProxy(proxy) && <IconButton
+                  label={t("Kiểm tra proxy {label}", { label: proxy.label })}
+                  size="sm"
+                  className="size-7"
+                  disabled={proxy.health === "testing" || checkingProxy}
+                  onClick={() => {
+                    setCheckingProxy(true);
+                    void act("proxy.test", { id: proxy.id }).finally(() => setCheckingProxy(false));
+                  }}
+                >
+                  {proxy.health === "testing" || checkingProxy ? <Spinner /> : <RefreshCw className="size-4" />}
+                </IconButton>}
               </>
             ) : (
               <span className="text-danger-ink">{t("Chưa có proxy")}</span>

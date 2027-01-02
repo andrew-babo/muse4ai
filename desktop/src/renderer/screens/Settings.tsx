@@ -531,7 +531,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
               <col className="w-[40px]" />
               <col className="w-[64px]" />
               <col />
-              <col className="w-[116px]" />
+              <col className="w-[148px]" />
               <col className="w-[168px]" />
               <col className="w-[116px]" />
               <col className="w-[48px]" />
@@ -587,17 +587,29 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                       </div>
                     </td>
                     <td className="py-2.5 pe-3">
-                      {p.health === "testing" ? (
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-2">
-                          <Spinner />{" "}{t("Đang kiểm")}
-                        </span>
-                      ) : (
-                        <span title={p.lastError ? t(p.lastError) : undefined}>
-                          <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1">
+                        {p.health === "testing" ? (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-2">
+                            <Spinner />{" "}{t("Đang kiểm")}
+                          </span>
+                        ) : (
+                          <span title={p.lastError ? t(p.lastError) : undefined}>
+                            <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
+                          </span>
+                        )}
+                        {!direct && (
+                          <IconButton
+                            label={t("Kiểm tra proxy {label}", { label: p.label })}
+                            size="sm"
+                            disabled={busy !== null || p.health === "testing"}
+                            onClick={() => void act("proxy.test", { id: p.id })}
+                          >
+                            <RefreshCw className={cx("size-4", p.health === "testing" && "animate-spin")} />
+                          </IconButton>
+                        )}
+                      </div>
                       {p.health === "healthy" && !direct && p.latencyMs != null && (
-                        <span className="ms-1 whitespace-nowrap text-xs text-ink-3">{formatLatency(p.latencyMs)}</span>
+                        <div className="ms-1 text-xs text-ink-3" title={t("Đến Muse")}>{t("Đến Muse {value}", { value: formatLatency(p.latencyMs) })}</div>
                       )}
                       {p.health === "failed" && p.lastError && (
                         <div className="mt-0.5 truncate text-xs text-danger-ink" title={t(p.lastError)}>

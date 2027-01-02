@@ -61,8 +61,8 @@ export function ProxyPicker({
                   </span>
                 </span>
                 {p.health === "healthy" && p.latencyMs != null && !isDirectProxy(p) && (
-                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Độ trễ kết nối proxy")}>
-                    {formatLatency(p.latencyMs)}
+                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Đến Muse")}>
+                    {t("Đến Muse {value}", { value: formatLatency(p.latencyMs) })}
                   </span>
                 )}
                 {p.id === current && <span className="shrink-0 rounded-full bg-ink/6 px-2 py-0.5 text-xs text-ink-2">{t("đang dùng")}</span>}

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { isIP, createConnection } from "node:net";
+import { isIP } from "node:net";
+import { performance } from "node:perf_hooks";
 import { createHash } from "node:crypto";
 import { app, BrowserWindow, net, session, type Session, type WebContents } from "electron";
 import { CHROME_UA, MUSE, TEXT } from "./adapter/muse/selectors";
@@ -881,34 +882,6 @@ export class AccountManager implements AccountUi {
     return key;
   }
 
-  private proxyConnectionLatency(p: Proxy, timeoutMs = PROXY_EXIT_IP_TIMEOUT_MS): Promise<number | null> {
-    if (p.scheme === "direct") return Promise.resolve(null);
-    const host = p.host.startsWith("[") && p.host.endsWith("]") ? p.host.slice(1, -1) : p.host;
-    return new Promise((resolve) => {
-      const startedAt = Date.now();
-      let socket: ReturnType<typeof createConnection>;
-      try {
-        socket = createConnection({ host, port: p.port });
-      } catch {
-        resolve(null);
-        return;
-      }
-      let finished = false;
-      const finish = (latencyMs: number | null) => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(timer);
-        socket.destroy();
-        resolve(latencyMs);
-      };
-      const timer = setTimeout(() => finish(null), timeoutMs);
-      socket.once("connect", () => {
-        finish(Date.now() - startedAt);
-      });
-      socket.once("error", () => finish(null));
-    });
-  }
-
   private lookupProxyExitIp(s: Session, p: Proxy, creds: ProxyCreds, refresh = false): Promise<ProxyExitIp | null> {
     const key = this.proxyExitIpKey(p, creds);
     const now = Date.now();
@@ -965,18 +938,18 @@ export class AccountManager implements AccountUi {
     return request;
   }
 
-  /** Proxy health is based on Muse connectivity through an ephemeral session bound to that proxy only. */
+  /** Proxy health and its displayed timing are based on one Muse request through an ephemeral proxy-only session. */
   async testProxy(p: Proxy): Promise<ProxyTestResult> {
     const s = session.fromPartition(`proxytest-${p.id}-${Date.now()}`);
     this.sessionOwner.set(s, { kind: "test", id: p.id });
     try {
       await s.setProxy({ mode: "fixed_servers", proxyRules: proxyRulesFor(p), proxyBypassRules: "<-loopback>" });
       const creds = this.host.creds(p.id);
+      const startedAt = performance.now();
       const muse = await this.proxyTestRequest(s, MUSE.home, creds, PROXY_TEST_TIMEOUT_MS, "Quá 15 giây không phản hồi");
       if (muse.statusCode === 407) return { ok: false, error: "Proxy từ chối tên/mật khẩu" };
       if (muse.statusCode < 200 || muse.statusCode >= 400) return { ok: false, error: `Muse trả lỗi HTTP ${muse.statusCode}` };
-      const latencyMs = await this.proxyConnectionLatency(p);
-      return { ok: true, latencyMs: latencyMs ?? undefined };
+      return { ok: true, latencyMs: Math.max(1, Math.round(performance.now() - startedAt)) };
     } catch (e) {
       return { ok: false, error: redact(e instanceof Error ? e.message : String(e)) };
     } finally {

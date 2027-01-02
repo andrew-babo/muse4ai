@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FakeAdapter } from "../src/main/adapter/fake";
+import type { ProxyTestResult } from "../src/main/adapter/types";
 import { makeHarness, seedAccounts, settle, job, textJob, type Harness } from "./helpers";
 
 let h: Harness;
@@ -434,6 +435,23 @@ describe("accounts and proxies", () => {
     expect(updates.length).toBeGreaterThanOrEqual(6);
   });
 
+  it("coalesces manual and bulk checks while one proxy test is already running", async () => {
+    let calls = 0;
+    let resolveTest!: (result: ProxyTestResult) => void;
+    const test = new Promise<ProxyTestResult>((resolve) => { resolveTest = resolve; });
+    h = makeHarness({ testProxy: () => { calls++; return test; } });
+    h.coord.importProxies("10.0.0.1:9000:u:p");
+    const [proxy] = h.repo.listProxies();
+
+    const manual = h.coord.testProxy(proxy.id);
+    const bulk = h.coord.testProxies([proxy.id]);
+    expect(calls).toBe(1);
+    resolveTest({ ok: true, latencyMs: 43 });
+
+    await Promise.all([manual, bulk]);
+    expect(h.repo.getProxy(proxy.id)).toMatchObject({ health: "healthy", latencyMs: 43 });
+  });
+
   it("keeps stored exit-IP metadata unchanged during a Muse-only health check", async () => {
     h = makeHarness();
     h.coord.importProxies("10.0.0.1:9000:u:p");
@@ -452,15 +470,16 @@ describe("accounts and proxies", () => {
     });
   });
 
-  it("keeps a healthy proxy's TCP latency unavailable when its connection probe fails", async () => {
+  it("clears a proxy's previous Muse latency after its next request fails", async () => {
     h = makeHarness();
     h.coord.importProxies("10.0.0.1:9000:u:p");
     const [proxy] = h.repo.listProxies();
-    h.proxyTest.set(proxy.id, { ok: true });
+    h.repo.updateProxy(proxy.id, { latencyMs: 85 });
+    h.proxyTest.set(proxy.id, { ok: false, error: "Muse không phản hồi" });
 
     await h.coord.testProxy(proxy.id);
 
-    expect(h.repo.getProxy(proxy.id)).toMatchObject({ health: "healthy", latencyMs: null });
+    expect(h.repo.getProxy(proxy.id)).toMatchObject({ health: "failed", latencyMs: null });
   });
 
   it("reports an unavailable exit-IP lookup without reusing stale details", async () => {

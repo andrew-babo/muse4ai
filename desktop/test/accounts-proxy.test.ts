@@ -9,8 +9,6 @@ const mockState = vi.hoisted(() => ({
   partitions: [] as string[],
   proxyConfigs: [] as Array<Record<string, unknown>>,
   sessions: new Map<string, unknown>(),
-  connections: [] as Array<{ event: "connect" | "error" | "never"; delayMs: number }>,
-  openedConnections: [] as Array<{ host: string; port: number; destroy: ReturnType<typeof vi.fn> }>,
 }));
 
 vi.mock("electron", () => {
@@ -89,35 +87,6 @@ vi.mock("electron", () => {
   };
 });
 
-vi.mock("node:net", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:net")>();
-  return {
-    ...actual,
-    createConnection: vi.fn((options: { host: string; port: number }) => {
-      const fixture = mockState.connections.shift() ?? { event: "connect" as const, delayMs: 0 };
-      const listeners = new Map<string, Array<(...args: unknown[]) => void>>();
-      const socket = {
-        once: (event: string, listener: (...args: unknown[]) => void) => {
-          const current = listeners.get(event) ?? [];
-          current.push(listener);
-          listeners.set(event, current);
-          return socket;
-        },
-        destroy: vi.fn(),
-      };
-      mockState.openedConnections.push({ ...options, destroy: socket.destroy });
-      if (fixture.event !== "never") {
-        setTimeout(() => {
-          for (const listener of listeners.get(fixture.event) ?? []) {
-            listener(fixture.event === "error" ? new Error("ECONNREFUSED") : undefined);
-          }
-        }, fixture.delayMs);
-      }
-      return socket;
-    }),
-  };
-});
-
 const proxy = { id: "proxy-test", scheme: "http", host: "127.0.0.1", port: 7890 } as Proxy;
 let manager: AccountManager | undefined;
 const originalChromeVersion = process.versions.chrome;
@@ -136,6 +105,7 @@ function accountManager(configuredProxy: () => Proxy = () => proxy): AccountMana
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   manager?.closeAll();
   manager = undefined;
   mockState.fixtures.length = 0;
@@ -143,8 +113,6 @@ afterEach(() => {
   mockState.pendingResponses.length = 0;
   mockState.partitions.length = 0;
   mockState.proxyConfigs.length = 0;
-  mockState.connections.length = 0;
-  mockState.openedConnections.length = 0;
   mockState.sessions.clear();
   if (originalChromeVersion) Object.defineProperty(process.versions, "chrome", { configurable: true, value: originalChromeVersion });
   else Reflect.deleteProperty(process.versions, "chrome");
@@ -166,43 +134,29 @@ describe("account proxy connectivity test", () => {
       proxyRules: "127.0.0.1:7890",
       proxyBypassRules: "<-loopback>",
     });
-    expect(mockState.openedConnections).toMatchObject([{ host: "127.0.0.1", port: 7890 }]);
-    expect(mockState.openedConnections[0]?.destroy).toHaveBeenCalledOnce();
   });
 
-  it("measures only the TCP handshake time to the configured proxy", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    mockState.connections.push({ event: "connect", delayMs: 125 });
-    mockState.fixtures.push({ statusCode: 200, body: "" });
+  it("measures the complete Muse response through the configured proxy", async () => {
+    const now = vi.spyOn(performance, "now").mockReturnValueOnce(12.5).mockReturnValueOnce(137.4);
+    mockState.fixtures.push({ statusCode: 200, body: "", hold: true });
 
     const result = accountManager().testProxy(proxy);
-    await vi.waitFor(() => expect(mockState.openedConnections).toHaveLength(1));
-    await vi.advanceTimersByTimeAsync(125);
+    await vi.waitFor(() => expect(mockState.pendingResponses).toHaveLength(1));
+    let settled = false;
+    void result.then(() => { settled = true; });
+    expect(settled).toBe(false);
+    mockState.pendingResponses.shift()?.();
 
     await expect(result).resolves.toMatchObject({ ok: true, latencyMs: 125 });
     expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/"]);
-    expect(mockState.openedConnections).toMatchObject([{ host: "127.0.0.1", port: 7890 }]);
+    expect(now).toHaveBeenCalledTimes(2);
+    now.mockRestore();
   });
 
-  it("keeps Muse health independent when the proxy TCP connection is refused", async () => {
-    mockState.connections.push({ event: "error", delayMs: 0 });
+  it("returns a positive duration when the Muse response is successful", async () => {
     mockState.fixtures.push({ statusCode: 200, body: "" });
 
-    await expect(accountManager().testProxy(proxy)).resolves.toEqual({ ok: true, latencyMs: undefined });
-    expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/"]);
-  });
-
-  it("leaves proxy connection latency unavailable after its TCP timeout", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-    mockState.connections.push({ event: "never", delayMs: 0 });
-    mockState.fixtures.push({ statusCode: 200, body: "" });
-
-    const result = accountManager().testProxy(proxy);
-    await vi.waitFor(() => expect(mockState.openedConnections).toHaveLength(1));
-    await vi.advanceTimersByTimeAsync(3_000);
-
-    await expect(result).resolves.toEqual({ ok: true, latencyMs: undefined });
-    expect(mockState.openedConnections[0]?.destroy).toHaveBeenCalledOnce();
+    await expect(accountManager().testProxy(proxy)).resolves.toEqual({ ok: true, latencyMs: expect.any(Number) });
     expect(mockState.requests.map(({ url }) => url)).toEqual(["https://muse.ai/"]);
   });
 
