@@ -323,7 +323,7 @@ export function DomainCard({ api }: { api: ApiStatus }) {
           {d.state === "error" && d.error && (
             <div className="flex flex-wrap items-center gap-3 rounded-md bg-danger-soft px-4 py-3">
               <AlertTriangle className="size-4 shrink-0 text-danger-ink" aria-hidden />
-              <span className="min-w-0 flex-1 text-sm text-ink">{d.error}</span>
+              <span className="min-w-0 flex-1 text-sm text-ink">{t(d.error)}</span>
               <Button size="sm" icon={<RefreshCw className="size-4" />} onClick={() => void act("api.domainRetry")}>
                 {t("Thử lại")}
               </Button>
@@ -332,7 +332,7 @@ export function DomainCard({ api }: { api: ApiStatus }) {
           {d.state !== "error" && d.error && (
             <p className="flex items-center gap-2 text-sm text-attention-ink" role="status">
               <Spinner className="text-attention-ink" />
-              {t("{error} — chạy lại (lần {attempt}/5)…", { error: d.error, attempt: d.attempt })}
+              {t("{error} — chạy lại (lần {attempt}/5)…", { error: t(d.error), attempt: d.attempt })}
             </p>
           )}
           {d.state === "preparing" && !d.error && (
@@ -355,7 +355,7 @@ export function DomainCard({ api }: { api: ApiStatus }) {
               {d.notes.map((n) => (
                 <li key={n} className="flex items-start gap-2 text-sm text-attention-ink">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  {n}
+                  {t(n)}
                 </li>
               ))}
             </ul>

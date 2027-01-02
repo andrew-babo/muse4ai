@@ -20,7 +20,7 @@ import { UiWorkPool } from "./uiWorkPool";
 import { ExtraPages } from "./extraPages";
 import { redact } from "../shared/redact";
 import { accountLoadErrorPage } from "./accountLoadError";
-import { acceptLanguageFor, getLocale, onLocaleChange } from "../shared/i18n";
+import { acceptLanguageFor, getLocale, onLocaleChange, t } from "../shared/i18n";
 import { proxyRulesFor } from "../shared/directConnection";
 import { loginProbeNote, loginSignedIn, type LoginProbe } from "../shared/loginProbe";
 
@@ -439,7 +439,7 @@ export class AccountManager implements AccountUi {
     const key = slotKey(accountId, site);
     this.resolveWaiter(key, false);
     const w = this.window(accountId, site);
-    w.setTitle(`Đăng nhập ${SITE_NAME[site]} — ${this.host.alias(accountId)}`);
+    w.setTitle(t("Đăng nhập {value} — {accountId}", { value: SITE_NAME[site], accountId: this.host.alias(accountId) }));
     // AC-HP-01: show the real window before a potentially 45-second navigation; a bad proxy must not look like no click happened.
     w.show();
     w.focus();
@@ -544,7 +544,7 @@ export class AccountManager implements AccountUi {
     let w: BrowserWindow | undefined;
     try {
       w = this.window(accountId, site);
-      w.setTitle(`Anh đang điều khiển ${SITE_NAME[site]} — ${this.host.alias(accountId)}`);
+      w.setTitle(t("Anh đang điều khiển {value} — {accountId}", { value: SITE_NAME[site], accountId: this.host.alias(accountId) }));
       w.show();
       w.focus();
       if (!w.webContents.getURL()) void this.page(accountId, site).load(site === "vibes" ? VIBES.home : MUSE.home, 45_000).catch(async (e) => {
