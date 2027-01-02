@@ -55,6 +55,18 @@ describe("AC-HP-03 — login navigation outcomes", () => {
     expect(h.repo.getAccount(id)).toMatchObject({ state: "new", stateNote: "Không mở được trang đăng nhập Muse. Kiểm tra mạng rồi thử lại." });
     expect(h.repo.getProxy(proxyId)!.health).toBe("healthy");
   });
+
+  it.each(["cooling_down", "limit_reached"] as const)("restores %s with its deadline when the login window is closed", async (state) => {
+    h = makeHarness({ loginResult: false, museOnly: true });
+    const [id] = await seedAccounts(h, ["Mây"]);
+    const until = h.clock.t + 3_600_000;
+    h.repo.updateAccount(id, { state, stateUntil: until, stateNote: "nghỉ đến hạn" });
+    h.fakeCfg(id).script = [{ phase: "probe", error: "SESSION_EXPIRED" }];
+    h.coord.openLogin(id);
+    await settle(h, 3);
+    // Without the deadline the timed state would never expire again.
+    expect(h.repo.getAccount(id)).toMatchObject({ state, stateUntil: until, stateNote: "nghỉ đến hạn" });
+  });
 });
 
 describe("AC-HP-04/05 — bulk proxy operations", () => {

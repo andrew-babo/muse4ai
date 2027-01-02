@@ -2643,7 +2643,8 @@ export class Coordinator {
   }
 
   private async loginMuseStep(id: string, owned: () => boolean): Promise<LoginProgress["steps"][number]["state"]> {
-    const prev = this.repo.getAccount(id)!.state;
+    const before = this.repo.getAccount(id)!;
+    const prev = before.state;
     const keep = prev === "paused" || prev === "cooling_down" || prev === "limit_reached";
     // (b) silent check first: a live Muse session is ✓ “Đã đăng nhập sẵn” without loading the login page.
     if (prev !== "new") {
@@ -2678,7 +2679,9 @@ export class Coordinator {
       : r === "load_failed"
         ? "Không mở được trang đăng nhập Muse. Kiểm tra mạng rồi thử lại."
         : null;
-    this.setAccount(id, { state: back, stateNote: note }, { silent: true });
+    // Restore the timed state whole: without its stateUntil a cooling_down/limit_reached account
+    // never expires again (the tick only lifts timed states whose deadline is set).
+    this.setAccount(id, { state: back, stateUntil: back === prev ? before.stateUntil : null, stateNote: note ?? (back === prev ? before.stateNote : null) }, { silent: true });
     return r === "timeout" ? "timeout" : r === "load_failed" ? "failed" : "cancelled";
   }
 
