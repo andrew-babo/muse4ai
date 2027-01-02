@@ -8,6 +8,7 @@ import { proxyEntryWhere, type ProxyImportResult } from "@shared/proxyParse";
 import type { Proxy, Settings as SettingsT } from "@shared/types";
 import type { SecretStore } from "@shared/platform";
 import { Avatar } from "../components/Avatar";
+import { ProxyExitIp } from "../components/ProxyExitIp";
 import { Band } from "../components/EmployeeBits";
 import { Confirm, Menu } from "../components/Overlay";
 import { Button, Empty, IconButton, Pill, SectionTitle, Segmented, Spinner, Switch } from "../components/ui";
@@ -530,8 +531,8 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
               <col className="w-[40px]" />
               <col className="w-[64px]" />
               <col />
-              <col className="w-[104px]" />
-              <col className="w-[136px]" />
+              <col className="w-[148px]" />
+              <col className="w-[168px]" />
               <col className="w-[116px]" />
               <col className="w-[48px]" />
             </colgroup>
@@ -546,11 +547,11 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                     onChange={() => setSelected(chosen.length === proxies.length ? new Set() : new Set(proxies.map((p) => p.id)))}
                   />
                 </th>
-                <th className="px-2 py-2 font-medium">{t("Tên")}</th>
-                <th className="py-2 pe-3 font-medium">{t("Địa chỉ")}</th>
-                <th className="py-2 pe-3 font-medium">{t("Tình trạng")}</th>
-                <th className="py-2 pe-3 font-medium">{t("Đường ra")}</th>
-                <th className="py-2 pe-2 font-medium">{t("Tài khoản")}</th>
+                <th className="px-2 py-2 text-start font-medium">{t("Tên")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Địa chỉ")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Tình trạng")}</th>
+                <th className="py-2 pe-3 text-start font-medium">{t("Đường ra")}</th>
+                <th className="py-2 pe-2 text-start font-medium">{t("Tài khoản")}</th>
                 <th className="py-2">
                   <span className="sr-only">{t("Thao tác")}</span>
                 </th>
@@ -586,14 +587,29 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                       </div>
                     </td>
                     <td className="py-2.5 pe-3">
-                      {p.health === "testing" ? (
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-2">
-                          <Spinner />{" "}{t("Đang kiểm")}
-                        </span>
-                      ) : (
-                        <span title={p.lastError ? t(p.lastError) : undefined}>
-                          <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
-                        </span>
+                      <div className="flex items-center gap-1">
+                        {p.health === "testing" ? (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink-2">
+                            <Spinner />{" "}{t("Đang kiểm")}
+                          </span>
+                        ) : (
+                          <span title={p.lastError ? t(p.lastError) : undefined}>
+                            <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
+                          </span>
+                        )}
+                        {!direct && (
+                          <IconButton
+                            label={t("Kiểm tra proxy {label}", { label: p.label })}
+                            size="sm"
+                            disabled={busy !== null || p.health === "testing"}
+                            onClick={() => void act("proxy.test", { id: p.id })}
+                          >
+                            <RefreshCw className={cx("size-4", p.health === "testing" && "animate-spin")} />
+                          </IconButton>
+                        )}
+                      </div>
+                      {p.health === "healthy" && !direct && p.latencyMs != null && (
+                        <div className="ms-1 text-xs text-ink-3" title={t("Đến Muse")}>{t("Đến Muse {value}", { value: formatLatency(p.latencyMs) })}</div>
                       )}
                       {p.health === "failed" && p.lastError && (
                         <div className="mt-0.5 truncate text-xs text-danger-ink" title={t(p.lastError)}>
@@ -601,12 +617,8 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 pe-3 font-mono text-xs text-ink-2">
-                      <div className="truncate">
-                        {p.exitIpMasked ?? "—"}
-                        {p.country ? ` · ${p.country}` : ""}
-                      </div>
-                      <div className="text-ink-3">{formatLatency(p.latencyMs)}</div>
+                    <td className="min-w-0 py-2 pe-3 font-mono text-xs text-ink-2">
+                      <ProxyExitIp proxy={p} compact />
                     </td>
                     <td className="py-2.5 pe-2">
                       {users.length ? (

@@ -343,7 +343,7 @@ export class IpcDispatcher {
       case "account.readQuota":
         return c.readQuota(a.id);
       case "account.exitIp":
-        return c.exitIp(a.id);
+        return typeof a.proxyId === "string" ? c.exitIpForProxy(a.proxyId, a.refresh === true) : c.exitIp(a.id);
       case "account.suggestProxy": {
         const free = suggestProxy(c.repo.listProxies(), c.repo.listAccounts());
         return { proxyId: free?.id ?? null };

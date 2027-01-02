@@ -12,6 +12,8 @@ export default {
   "Muse4AI — {accountId} · kênh trực tiếp": "Muse4AI — {accountId} · 直连通道",
   "Không mở được trang kênh trực tiếp: {message}": "无法打开直连通道页面：{message}",
   "Tài khoản chưa có proxy": "此账号尚未配置代理",
+  "Proxy chưa kết nối được": "代理尚未连接",
+  "Chưa có tài khoản dùng proxy này": "没有账号正在使用此代理",
   "Quá 15 giây không phản hồi": "15 秒内无响应",
   "Proxy từ chối tên/mật khẩu": "代理拒绝了用户名/密码",
   "Muse trả lỗi HTTP {statusCode}": "Muse 返回 HTTP {statusCode}",

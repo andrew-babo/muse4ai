@@ -34,7 +34,7 @@ import { DISK_PAUSE_BYTES, DISK_WARN_BYTES, IMAGE_TIMEOUT_MS, VIDEO_EDIT_TIMEOUT
 import { t } from "../shared/i18n";
 import { dayKey, formatDate, formatNumber, formatTime, formatUntil } from "../shared/format";
 import { AFTER_SUBMIT, assertTransition, ERROR_LABEL, isRetryableError, JOB_LABEL, PRE_SUBMIT, publicJob, TERMINAL } from "../shared/jobMachine";
-import { parseProxyList, maskIp, type ProxyImportResult } from "../shared/proxyParse";
+import { parseProxyList, type ProxyImportResult } from "../shared/proxyParse";
 import { redact, registerSecret } from "../shared/redact";
 import { downloadRetryDelay, preSubmitRetryDelay } from "../shared/retry";
 import { capKey, schedule, type SchedAccount } from "../shared/scheduler";
@@ -143,6 +143,7 @@ export interface CoordinatorDeps {
   /** Build 4.0 (AC-LNX-03): how this machine keeps secrets, for Cài đặt › Bảo mật. */
   secretStore?: () => SecretStore;
   testProxy: (proxyId: string) => Promise<ProxyTestResult>;
+  exitIpForProxy?: (proxyId: string, refresh?: boolean) => Promise<{ ip: string | null; country: string | null }>;
   emit: (type: string, payload: unknown) => void;
   notify: (n: Notice) => void;
   log: (level: "info" | "warn" | "error", scope: string, msg: string, data?: Record<string, unknown>) => void;
@@ -231,6 +232,8 @@ export class Coordinator {
   /** Automatic Usage reads running now (≤ QUOTA_AUTO_READS_MAX app-wide). */
   private quotaReading = new Set<string>();
   private quotaRuns = new Set<Promise<unknown>>();
+  /** Coalesce overlapping manual and bulk checks for the same proxy. */
+  private proxyTests = new Map<string, Promise<void>>();
   /** R75: “Tất cả tài khoản Muse đã hết hạn mức” is shown once until an account works again. */
   private allQuotaNotified = false;
   private stopped = false;
@@ -1799,7 +1802,7 @@ export class Coordinator {
       else if (cls === "CHECKPOINT") this.setAccount(accountId, { state: "checkpoint", stateUntil: null, stateNote: message });
       else if (cls === "PROXY_FAILED") {
         this.setAccount(accountId, { state: "proxy_error", stateUntil: null, stateNote: message });
-        if (acc.proxyId) this.d.emit("proxy", this.repo.updateProxy(acc.proxyId, { health: "failed", lastError: message }));
+        if (acc.proxyId) this.d.emit("proxy", this.repo.updateProxy(acc.proxyId, { health: "failed", latencyMs: null, lastError: message }));
       } else if (cls === "QUOTA_LIMIT") {
         const t = onQuotaLimit(this.now(), e instanceof AdapterError ? e.detail.resetAt ?? null : null);
         // R73: remember the source, and read Usage once when this run ends to learn Muse's reset time.
@@ -2489,7 +2492,7 @@ export class Coordinator {
       const cur = this.repo.getAccount(id)!;
       // The check went through this account's proxy, so the proxy works again (also after a manual resume).
       const proxy = cur.proxyId ? this.repo.getProxy(cur.proxyId) : null;
-      if (proxy && proxy.health === "failed") this.d.emit("proxy", this.repo.updateProxy(proxy.id, { health: "healthy", lastError: null }));
+      if (proxy && proxy.health === "failed") this.d.emit("proxy", this.repo.updateProxy(proxy.id, { health: "healthy", latencyMs: null, lastError: null }));
       if (cur.state === "limit_reached" && cur.stateUntil && cur.stateUntil > this.now()) return this.accountView(id)!;
       if (cur.state !== "paused" && cur.state !== "takeover") this.setAccount(id, { state: "ready", stateUntil: null, stateNote: null });
     } catch (e) {
@@ -2503,7 +2506,7 @@ export class Coordinator {
       if (st) this.setAccount(id, { state: st, stateNote: note });
       else this.applyGenericFailure(id);
       // The proxy itself is what failed: show it in Settings → Proxy too (one truth for proxy health).
-      if (cls === "PROXY_FAILED") this.d.emit("proxy", this.repo.updateProxy(acc.proxyId, { health: "failed", lastError: note }));
+      if (cls === "PROXY_FAILED") this.d.emit("proxy", this.repo.updateProxy(acc.proxyId, { health: "failed", latencyMs: null, lastError: note }));
       // Background checks are logged too (as info), with the redacted reason: three silent failures pause an account,
       // and a pause nobody can explain cost a release test its accounts (06/12).
       this.d.log(quiet ? "info" : "warn", "account", "session check failed", { id, cls, quiet, reason: note });
@@ -2557,7 +2560,7 @@ export class Coordinator {
         // R42: a network failure keeps the Vibes state; the proxy itself is what failed (R1), shown for the whole account.
         const acc = this.repo.getAccount(id)!;
         this.setAccount(id, { state: "proxy_error", stateNote: note });
-        if (acc.proxyId) this.d.emit("proxy", this.repo.updateProxy(acc.proxyId, { health: "failed", lastError: note }));
+        if (acc.proxyId) this.d.emit("proxy", this.repo.updateProxy(acc.proxyId, { health: "failed", latencyMs: null, lastError: note }));
       } else {
         this.repo.updateVibes(id, { note, checkedAt: this.now() });
         this.emitAccount(id);
@@ -2669,7 +2672,7 @@ export class Coordinator {
       const current = this.repo.getAccount(id)!;
       const note = "Không kết nối được qua proxy. Kiểm tra hoặc chọn proxy khác rồi thử lại.";
       this.setAccount(id, { state: "proxy_error", stateNote: note });
-      if (current.proxyId) this.d.emit("proxy", this.repo.updateProxy(current.proxyId, { health: "failed", lastError: "Không kết nối được proxy" }));
+      if (current.proxyId) this.d.emit("proxy", this.repo.updateProxy(current.proxyId, { health: "failed", latencyMs: null, lastError: "Không kết nối được proxy" }));
       return "failed";
     }
     const back = prev === "logging_in" ? "needs_login" : prev;
@@ -2960,17 +2963,34 @@ export class Coordinator {
   async exitIp(id: string): Promise<{ ip: string | null; country: string | null }> {
     const acc = this.mustAccount(id);
     if (!acc.proxyId) throw new CommandError("Tài khoản chưa có proxy", "no_proxy");
+    const proxy = this.repo.getProxy(acc.proxyId);
+    if (!proxy || proxy.health !== "healthy") {
+      throw new CommandError("Không kiểm được IP: proxy của tài khoản này không kết nối được", "proxy_failed");
+    }
     try {
       const r = await this.d.adapterFor(id).exitIp();
-      const previous = this.repo.getProxy(acc.proxyId);
-      return {
-        ip: r.ip ? maskIp(r.ip) : previous?.exitIpMasked ?? null,
-        country: r.ip ? r.country : previous?.country ?? null,
-      };
+      return { ip: r.ip, country: r.ip ? r.country : null };
     } catch (e) {
       // Never fall back to a direct check: a failure here means the account's proxy is not usable.
       this.d.log("warn", "account", "exit ip check failed", { id, error: redact(e) });
       throw new CommandError("Không kiểm được IP: proxy của tài khoản này không kết nối được", "proxy_failed");
+    }
+  }
+
+  async exitIpForProxy(id: string, refresh = false): Promise<{ ip: string | null; country: string | null }> {
+    const proxy = this.repo.getProxy(id);
+    if (!proxy) throw new CommandError("Không còn proxy này", "not_found");
+    if (proxy.health !== "healthy") {
+      throw new CommandError("Proxy chưa kết nối được", "proxy_failed");
+    }
+    try {
+      if (this.d.exitIpForProxy) return await this.d.exitIpForProxy(id, refresh);
+      const account = this.repo.accountsOnProxy(id)[0];
+      if (!account) throw new CommandError("Chưa có tài khoản dùng proxy này", "no_account");
+      return await this.exitIp(account.id);
+    } catch (error) {
+      this.d.log("warn", "proxy", "exit ip check failed", { proxyId: id, error: redact(error) });
+      return { ip: null, country: null };
     }
   }
 
@@ -3098,14 +3118,26 @@ export class Coordinator {
   }
 
   async testProxy(id: string): Promise<void> {
+    const running = this.proxyTests.get(id);
+    if (running) return running;
+    const test = this.runProxyTest(id);
+    this.proxyTests.set(id, test);
+    try {
+      await test;
+    } finally {
+      if (this.proxyTests.get(id) === test) this.proxyTests.delete(id);
+    }
+  }
+
+  private async runProxyTest(id: string): Promise<void> {
     const p = this.repo.getProxy(id);
     if (!p) throw new CommandError("Không còn proxy này", "not_found");
     this.d.emit("proxy", this.repo.updateProxy(id, { health: "testing" }));
     const r = await this.d.testProxy(id).catch((e) => ({ ok: false, error: redact(e) }) as ProxyTestResult);
     const out = this.repo.updateProxy(id, {
       health: r.ok ? "healthy" : "failed",
-      exitIpMasked: r.ok && r.ip ? maskIp(r.ip) : p.exitIpMasked,
-      country: r.ok && r.ip ? r.country ?? null : p.country,
+      exitIpMasked: p.exitIpMasked,
+      country: p.country,
       latencyMs: r.ok ? r.latencyMs ?? null : null,
       lastTestedAt: this.now(),
       lastError: r.ok ? null : redact(r.error ?? "Không kết nối được"),

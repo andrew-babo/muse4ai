@@ -529,14 +529,16 @@ async function boot(): Promise<void> {
         // Deterministic fake: each proxy answers after its own delay; documentation range 192.0.2.x always fails.
         const fp = repo.getProxy(pid);
         const last = Number(fp?.host.split(".").pop() ?? 0) || 0;
-        await new Promise((r) => setTimeout(r, 120 + ((last * 97) % 600)));
+        const latencyMs = 120 + ((last * 97) % 600);
+        await new Promise((r) => setTimeout(r, latencyMs));
         if (fp?.host.startsWith("192.0.2.")) return { ok: false, error: "Không kết nối được tới proxy" };
-        return { ok: true, ip: "203.0.113.24", country: "US", latencyMs: 180 + Math.round(Math.random() * 90) };
+        return { ok: true, latencyMs };
       }
       const p = repo.getProxy(pid);
       if (!p) return { ok: false, error: "Không còn proxy này" };
       return accounts.testProxy(p);
     },
+    exitIpForProxy: (pid, refresh) => accounts.exitIpForProxy(pid, refresh),
     emit,
     notify: (n) => notify(n),
     log: (l, s, m, d) => logger.log(l, s, m, d),

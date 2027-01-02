@@ -10,6 +10,8 @@ export default {
   "Muse4AI — {accountId} · kênh trực tiếp": "Muse4AI — {accountId} · القناة المباشرة",
   "Không mở được trang kênh trực tiếp: {message}": "تعذّر فتح صفحة القناة المباشرة: {message}",
   "Tài khoản chưa có proxy": "لا يوجد وسيط مُعدّ لهذا الحساب",
+  "Proxy chưa kết nối được": "الوسيط غير متصل",
+  "Chưa có tài khoản dùng proxy này": "لا يوجد حساب يستخدم هذا الوسيط",
   "Quá 15 giây không phản hồi": "لا استجابة خلال 15 ثانية",
   "Proxy từ chối tên/mật khẩu": "رفض الوسيط اسم المستخدم/كلمة المرور",
   "Muse trả lỗi HTTP {statusCode}": "أعاد Muse رمز HTTP {statusCode}",

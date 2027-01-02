@@ -114,7 +114,7 @@ export const COMMANDS = {
   "account.takeoverStart": z.object({ id, mode: z.enum(["afterCurrent", "now"]), site: site.optional() }),
   "account.takeoverEnd": z.object({ id }),
   "account.readQuota": z.object({ id }),
-  "account.exitIp": z.object({ id }),
+  "account.exitIp": z.union([z.object({ id }), z.object({ proxyId: id, refresh: z.boolean().optional() })]),
   "account.suggestProxy": z.object({}),
   // rev 6 (R39–R42): the account's Vibes side.
   "account.checkVibes": z.object({ id }),

@@ -1,4 +1,4 @@
-import { AppWindow, Check, Eye, Gauge, Globe, IdCard, LogIn, MonitorPlay, MoreHorizontal, Pause, Pencil, Play, Plus, RefreshCw, Shield, ShieldCheck, Trash2, Unplug, Users, Zap } from "lucide-react";
+import { AppWindow, Check, Eye, Gauge, IdCard, LogIn, MonitorPlay, MoreHorizontal, Pause, Pencil, Play, Plus, RefreshCw, Shield, ShieldCheck, Trash2, Unplug, Users, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CAPABILITY_LABEL } from "@shared/capabilities";
 import { QUOTA_TIER_CHIP, quotaView } from "@shared/quota";
@@ -20,10 +20,10 @@ import { pushToast, useUi, type LoginProgressView } from "../lib/store";
 import { accountStatus, AVATARS, avatarNames, cx } from "../lib/ui";
 import { QuotaPanel } from "./QuotaPanel";
 import { ExecutionBlock } from "./Execution";
+import { ProxyExitIp } from "../components/ProxyExitIp";
 import { t, tc } from "@shared/i18n";
 
 // S07 roster · S07a add · S07b preview · S07c takeover/login · S07d remove (AC-ACC-*).
-
 export function Accounts() {
   const r = useRoute();
   const accounts = useUi((s) => s.snap?.accounts ?? []);
@@ -140,7 +140,7 @@ export function Accounts() {
 function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onProxy, onRemove, onTakeover }: { account: Account; proxy: Proxy | null; sharedWith: string[]; highlight: boolean; onRename: () => void; onProxy: () => void; onRemove: () => void; onTakeover: () => void }) {
   const st = accountStatus(a);
   const [checking, setChecking] = useState(false);
-  const [ip, setIp] = useState<string | null>(null);
+  const [checkingProxy, setCheckingProxy] = useState(false);
   const needsLogin = a.state === "new" || a.state === "needs_login";
   const caps = (Object.keys(CAPABILITY_LABEL) as CapabilityKey[]).filter((k) => !k.startsWith("vibes.") && a.capabilities[k]);
   const qv = quotaView(a.quota, Date.now());
@@ -176,14 +176,6 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
               },
             },
             { label: t("Đọc hạn mức Muse"), icon: <Gauge className="size-4" />, onSelect: () => void act("account.readQuota", { id: a.id }, t("Đã cập nhật hạn mức")) },
-            {
-              label: t("Xem IP ra của proxy"),
-              icon: <Globe className="size-4" />,
-              onSelect: async () => {
-                const r = await act<{ ip: string | null; country: string | null }>("account.exitIp", { id: a.id });
-                if (r) setIp(`${r.ip ?? "?"}${r.country ? ` · ${r.country}` : ""}`);
-              },
-            },
             { label: "", separator: true },
             a.state === "paused" ? { label: t("Tiếp tục nhận việc"), icon: <Play className="size-4" />, onSelect: () => void act("account.resume", { id: a.id }) } : { label: t("Tạm dừng nhận việc"), icon: <Pause className="size-4" />, onSelect: () => void act("account.pause", { id: a.id }) },
             { label: t("Đổi proxy"), icon: <Unplug className="size-4" />, onSelect: onProxy },
@@ -201,12 +193,28 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-[12px] bg-ink/4 px-3 py-2">
           <dt className="text-xs text-ink-2">{t("Proxy")}</dt>
-          <dd className="mt-0.5 flex items-center gap-1.5 truncate text-ink">
+          <dd className="mt-0.5 flex items-center gap-1.5 text-ink">
             {proxy ? (
               <>
                 <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
-                {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label} · {proxy.country ?? "?"}
-                {proxy.latencyMs ? <span className="font-mono text-xs text-ink-2"> {formatLatency(proxy.latencyMs)}</span> : null}
+                <span className="min-w-0 truncate">{isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label}</span>
+                {!isDirectProxy(proxy) && proxy.health === "healthy" && proxy.latencyMs != null ? (
+                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Đến Muse")}>
+                    {t("Đến Muse {value}", { value: formatLatency(proxy.latencyMs) })}
+                  </span>
+                ) : null}
+                {!isDirectProxy(proxy) && <IconButton
+                  label={t("Kiểm tra proxy {label}", { label: proxy.label })}
+                  size="sm"
+                  className="size-7"
+                  disabled={proxy.health === "testing" || checkingProxy}
+                  onClick={() => {
+                    setCheckingProxy(true);
+                    void act("proxy.test", { id: proxy.id }).finally(() => setCheckingProxy(false));
+                  }}
+                >
+                  {proxy.health === "testing" || checkingProxy ? <Spinner /> : <RefreshCw className="size-4" />}
+                </IconButton>}
               </>
             ) : (
               <span className="text-danger-ink">{t("Chưa có proxy")}</span>
@@ -217,7 +225,12 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
               {t("dùng chung với {names}", { names: namesSummary(sharedWith) })}
             </dd>
           )}
-          {ip && <dd className="mt-0.5 font-mono text-xs text-ink-2">{t("IP ra {ip}", { ip })}</dd>}
+          {proxy && (
+            <div className="mt-2 border-t border-line pt-2">
+              <dt className="mb-1 text-xs text-ink-2">{t("Địa chỉ IP ra")}</dt>
+              <dd><ProxyExitIp proxy={proxy} /></dd>
+            </div>
+          )}
         </div>
         <div className="rounded-[12px] bg-ink/4 px-3 py-2">
           <dt className="text-xs text-ink-2">{t("Hôm nay")}</dt>
@@ -503,7 +516,7 @@ function LoginStepper({ account, progress }: { account: Account; progress: Login
         })}
       </ol>
       <p className="mt-3 text-sm text-ink-2">
-        {t("Cùng hồ sơ và proxy {label}{value}", { label: proxy?.label ?? t("của tài khoản"), value: proxy?.exitIpMasked ? ` · ${proxy.exitIpMasked}` : "" })}
+        {t("Cùng hồ sơ và proxy {label}{value}", { label: proxy?.label ?? t("của tài khoản"), value: "" })}
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_240px]">
         <div className="space-y-2 leading-relaxed text-ink">

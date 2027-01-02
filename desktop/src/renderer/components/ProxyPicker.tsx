@@ -54,13 +54,17 @@ export function ProxyPicker({
                 <span className={cx("size-2 shrink-0 rounded-full", p.health === "healthy" ? "bg-ok" : p.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-ink">
-                    {isDirectProxy(p) ? t("Kết nối trực tiếp (không proxy)") : `${p.label} · ${p.scheme.toUpperCase()} · ${p.country ?? t("chưa kiểm")}`}
+                    {isDirectProxy(p) ? t("Kết nối trực tiếp (không proxy)") : `${p.label} · ${p.scheme.toUpperCase()}`}
                   </span>
                   <span className={cx("block truncate text-xs", users.length ? "text-ink-2" : "text-ok-ink")}>
                     {users.length ? t("Đang dùng: {names}", { names: namesSummary(users.map((u) => u.alias)) }) : t("Chưa ai dùng")}
                   </span>
                 </span>
-                {p.latencyMs ? <span className="shrink-0 font-mono text-xs text-ink-2">{formatLatency(p.latencyMs)}</span> : null}
+                {p.health === "healthy" && p.latencyMs != null && !isDirectProxy(p) && (
+                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 font-mono text-[10px] text-ink-2" title={t("Đến Muse")}>
+                    {t("Đến Muse {value}", { value: formatLatency(p.latencyMs) })}
+                  </span>
+                )}
                 {p.id === current && <span className="shrink-0 rounded-full bg-ink/6 px-2 py-0.5 text-xs text-ink-2">{t("đang dùng")}</span>}
               </button>
             </li>

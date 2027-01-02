@@ -87,6 +87,8 @@ export function makeHarness(
     autoLogin?: boolean;
     /** AC-HP-03 — inject the AccountManager result for a failed initial navigation. */
     loginResult?: LoginResult;
+    /** Proxy test injection, used to hold and observe concurrent checks. */
+    testProxy?: (proxyId: string) => Promise<ProxyTestResult>;
     loginStepTimeoutMs?: number;
     /** Build 2.0 — give accounts a fake direct channel (HTTP path on). */
     gw?: (accountId: string) => FakeGwConfig;
@@ -168,7 +170,7 @@ export function makeHarness(
       destroy: async (id) => void destroyed.push(id),
     },
     vault: { set: (k, v) => void vault.set(k, v), get: (k) => vault.get(k) ?? null, delete: (k) => void vault.delete(k) },
-    testProxy: async (id) => proxyTest.get(id) ?? { ok: true, ip: "143.14.20.9", country: "US", latencyMs: 120 },
+    testProxy: opts.testProxy ?? (async (id) => proxyTest.get(id) ?? { ok: true, ip: "143.14.20.9", country: "US", latencyMs: 120 }),
     emit: (type, payload) => {
       events.push({ type, payload });
       for (const l of listeners) l(type, payload);
