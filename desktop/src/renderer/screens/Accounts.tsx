@@ -644,7 +644,7 @@ export function AddAccountDialog({ open, onClose, inline }: { open: boolean; onC
     <div className="flex flex-col gap-4">
       <AvatarPicker value={avatar} onChange={(i) => setAvatar(i)} />
       <Field label={t("Tên gọi")} htmlFor="acc-alias" hint={t("Chỉ để anh nhận ra trong app — không phải tên đăng nhập Muse.")} error={touched && !v.ok ? t(v.reason) : null}>
-        <TextInput id="acc-alias" value={alias} maxLength={ALIAS_MAX + 4} onChange={(e) => setAlias(e.target.value)} invalid={touched && !v.ok} data-autofocus />
+        <TextInput id="acc-alias" value={alias} maxLength={ALIAS_MAX * 2 + 4} onChange={(e) => setAlias(e.target.value)} invalid={touched && !v.ok} data-autofocus />
       </Field>
       <Field
         label={t("Proxy")}

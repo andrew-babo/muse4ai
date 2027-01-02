@@ -58,6 +58,15 @@ describe("aliases — AC-ACC-01", () => {
     expect(validateAlias("Sương", ["Mây"]).ok).toBe(true);
     expect(validateAlias("x".repeat(33), []).ok).toBe(false);
   });
+  it("counts characters, not UTF-16 units: 32 emoji fit, 33 do not", () => {
+    const emoji = "😀";
+    expect(validateAlias(emoji.repeat(32), []).ok).toBe(true);
+    const r = validateAlias(emoji.repeat(33), []);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("Tên gọi tối đa 32 ký tự");
+    expect(validateAlias(`${emoji.repeat(16)}${"a".repeat(16)}`, []).ok).toBe(true);
+    expect(validateAlias(`${emoji.repeat(16)}${"a".repeat(17)}`, []).ok).toBe(false);
+  });
 });
 
 describe("proxy suggestion — AC-ACC-03 (Build 3.2: who uses a proxy comes from the accounts)", () => {
