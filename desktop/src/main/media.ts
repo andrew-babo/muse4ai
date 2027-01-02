@@ -195,7 +195,7 @@ export class MediaStore {
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     fs.mkdirSync(this.opts.refsDir, { recursive: true });
     const file = path.join(this.opts.refsDir, `${sha256}.${ext}`);
-    if (!fs.existsSync(file)) fs.writeFileSync(file, bytes);
+    ensureHashedFile(file, bytes, sha256);
     return { sha256, path: file, mime: doc.mime, bytes: bytes.length, filename: sanitizeFilename(filename, ext, 1) };
   }
 
@@ -234,23 +234,38 @@ export class MediaStore {
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     fs.mkdirSync(this.opts.refsDir, { recursive: true });
     const file = path.join(this.opts.refsDir, `${sha256}.${MIME_EXT[mime]}`);
-    const created = !fs.existsSync(file);
-    if (created) fs.writeFileSync(file, bytes);
+    ensureHashedFile(file, bytes, sha256);
     let probe: ProbeResult;
     try {
       probe = await this.opts.probe(file, mime);
     } catch {
-      if (created) fs.rmSync(file, { force: true });
+      // The file on disk now matches these bytes, so a probe failure means the
+      // bytes themselves are bad; never keep them for the next import to trip on.
+      fs.rmSync(file, { force: true });
       throw new InvalidMediaError("Không giải mã được tệp tham chiếu");
     }
     const meta = { mime, bytes: bytes.length, width: probe.width, height: probe.height, durationMs: probe.durationMs };
     const v = isVideo ? validateVideoReference(meta) : validateReference(meta);
     if (!v.ok) {
-      if (created) fs.rmSync(file, { force: true });
+      fs.rmSync(file, { force: true });
       throw new InvalidMediaError(v.reason);
     }
     return { sha256, path: file, ...meta };
   }
+}
+
+/**
+ * Reuse a hash-named file only when its contents still match the hash. A crash
+ * mid-write can leave a truncated file under the right name; trusting existence
+ * alone would hand out corrupt bytes while claiming the correct sha256.
+ */
+function ensureHashedFile(file: string, bytes: Uint8Array, sha256: string): void {
+  try {
+    if (fs.statSync(file).size === bytes.length && createHash("sha256").update(fs.readFileSync(file)).digest("hex") === sha256) return;
+  } catch {
+    /* missing or unreadable — write it below */
+  }
+  fs.writeFileSync(file, bytes);
 }
 
 /** R84 — Zone.Identifier stream (NTFS only): Windows then warns before opening the file. Best effort elsewhere. */
