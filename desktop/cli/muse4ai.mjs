@@ -1078,5 +1078,8 @@ if (isMain()) {
   process.stdout.on("error", (e) => process.exit(e.code === "EPIPE" ? 0 : EXIT.server));
   const code = await run(process.argv.slice(2));
   // Let both streams drain before leaving, so piped output is never cut short.
-  process.stdout.write("", () => process.stderr.write("", () => process.exit(code)));
+  // Set exitCode instead of calling process.exit(): after fetch(), the
+  // connection may still be closing, and forcing exit on Windows aborts
+  // in libuv (UV_HANDLE_CLOSING) with a crash code instead of `code`.
+  process.stdout.write("", () => process.stderr.write("", () => { process.exitCode = code; }));
 }
