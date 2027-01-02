@@ -1,4 +1,5 @@
 import { formatNumber } from "./format";
+import { charCount } from "./validate";
 // Build 2.0 — generic bridge “Hỏi đáp” (spec R81–R84). Pure TypeScript: validation, naming, output limits.
 
 export const CHAT_PROMPT_MAX = 32_000; // R81
@@ -23,7 +24,7 @@ export function validateChatPrompt(text: unknown): ChatPromptResult {
   if (typeof text !== "string") return { ok: false, error: "Nhập lời nhắn cho Muse" };
   const value = text.trim();
   if (!value) return { ok: false, error: "Nhập lời nhắn cho Muse" };
-  const len = [...value].length;
+  const len = charCount(value);
   if (len > CHAT_PROMPT_MAX) return { ok: false, error: `Lời nhắn dài ${formatNumber(len)} ký tự — tối đa ${formatNumber(CHAT_PROMPT_MAX)}` };
   return { ok: true, value };
 }

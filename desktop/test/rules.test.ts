@@ -24,6 +24,22 @@ describe("R17 prompt — AC-GEN-03", () => {
     if (!r.ok) expect(r.reason).toContain("4.000");
     expect(validatePrompt("  a".padEnd(4000, "b")).ok).toBe(true);
   });
+  it("counts characters, not UTF-16 units: 4.000 emoji are 4.000 characters", () => {
+    const emoji = "😀";
+    expect(validatePrompt(emoji.repeat(4000)).ok).toBe(true);
+    const r = validatePrompt(emoji.repeat(4001));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe("Prompt quá 4.000 ký tự (đang là 4.001)");
+    expect(validatePrompt(`${emoji.repeat(2000)}${"a".repeat(2000)}`).ok).toBe(true);
+    expect(validatePrompt(`${emoji.repeat(2000)}${"a".repeat(2001)}`).ok).toBe(false);
+  });
+  it("batch rows use the same character limit", () => {
+    const opts = { defaults: { kind: "image" as const, mode: "text" as const, repeat: 1 }, fileExists: () => false, capabilities: caps };
+    expect(parseBatchText(`prompt\n${"😀".repeat(4000)}`, opts, "emoji.csv").validCount).toBe(1);
+    const r = parseBatchText(`prompt\n${"😀".repeat(4001)}`, opts, "emoji.csv");
+    expect(r.validCount).toBe(0);
+    expect(r.rows[0].error).toBe("Prompt quá 4.000 ký tự (đang là 4.001)");
+  });
 });
 
 describe("R10 reference — AC-GEN-04", () => {
