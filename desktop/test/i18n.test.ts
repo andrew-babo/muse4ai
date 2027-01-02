@@ -8,6 +8,7 @@ import { openDatabase } from "../src/main/db";
 import { defaultSettings, Repo } from "../src/main/repo";
 import { sqlite } from "./helpers";
 import { SETTINGS_VALIDATORS } from "../src/shared/ipc";
+import { DOMAIN_MSG } from "../src/shared/api/domain";
 
 // Build 2.0 R120–R122 — two UI languages (docs/build-2.0/spec.md rev 3).
 
@@ -194,5 +195,57 @@ describe("Studio reference count reads naturally in both languages", () => {
     expect(t("{referencesCount} tệp tham chiếu", { referencesCount: 3 })).toBe("3 reference files");
     setLocale("vi");
     expect(t("{referencesCount} ảnh tham chiếu", { referencesCount: 2 })).toBe("2 ảnh tham chiếu");
+  });
+});
+
+describe("domain/API error messages and account window titles are translated", () => {
+  it("translates sign-in and takeover window titles in en, zh, and vi", () => {
+    setLocale("en");
+    expect(t("Đăng nhập {value} — {accountId}", { value: "Muse", accountId: "Cloud" })).toBe("Sign in to Muse — Cloud");
+    expect(t("Anh đang điều khiển {value} — {accountId}", { value: "Muse", accountId: "Cloud" })).toBe("You are controlling Muse — Cloud");
+    setLocale("zh");
+    expect(t("Đăng nhập {value} — {accountId}", { value: "Muse", accountId: "Cloud" })).toBe("登录 Muse — Cloud");
+    expect(t("Anh đang điều khiển {value} — {accountId}", { value: "Muse", accountId: "Cloud" })).toBe("你正在控制 Muse — Cloud");
+    setLocale("vi");
+    expect(t("Đăng nhập {value} — {accountId}", { value: "Muse", accountId: "Cloud" })).toBe("Đăng nhập Muse — Cloud");
+    expect(t("Anh đang điều khiển {value} — {accountId}", { value: "Muse", accountId: "Cloud" })).toBe("Anh đang điều khiển Muse — Cloud");
+  });
+
+  it("translates domain and API error messages without leaking Vietnamese", () => {
+    for (const locale of ["en", "zh"] as const) {
+      setLocale(locale);
+      const portDenied = t(DOMAIN_MSG.portDenied);
+      const dnsOther = t(DOMAIN_MSG.dnsOther);
+      const retry = t("{error} — chạy lại (lần {attempt}/5)…", { error: portDenied, attempt: 3 });
+      const apiErr = t("Máy không cho app mở cổng 80 (cổng dưới 1024 cần quyền quản trị) — dùng cổng trống 47822");
+      expect(portDenied).not.toContain("Máy không cho Caddy");
+      expect(dnsOther).not.toContain("Tên miền trỏ tới");
+      expect(retry).not.toContain("Máy không cho Caddy");
+      expect(retry).toContain("3");
+      expect(apiErr).not.toContain("Máy không cho app");
+    }
+  });
+
+  it("wraps dynamic domain/API errors and window titles with t()", () => {
+    const desktopRoot = path.resolve(__dirname, "..");
+    const accounts = fs.readFileSync(path.join(desktopRoot, "src/main/accounts.ts"), "utf8");
+    const domain = fs.readFileSync(path.join(desktopRoot, "src/renderer/screens/SettingsDomain.tsx"), "utf8");
+    const api = fs.readFileSync(path.join(desktopRoot, "src/renderer/screens/SettingsApi.tsx"), "utf8");
+
+    expect(accounts).toContain('t("Đăng nhập {value} — {accountId}"');
+    expect(accounts).toContain('t("Anh đang điều khiển {value} — {accountId}"');
+    expect(accounts).not.toContain("w.setTitle(`Đăng nhập");
+    expect(accounts).not.toContain("w.setTitle(`Anh đang điều khiển");
+
+    expect(domain).toContain("{t(d.error)}");
+    expect(domain).toContain("error: t(d.error)");
+    expect(domain).toContain("{t(n)}");
+    expect(domain).not.toContain("{d.error}");
+    expect(domain).not.toContain("error: d.error");
+
+    expect(api).toContain("{t(api.error)}");
+    expect(api).toContain("{t(cur.error)}");
+    expect(api).not.toContain("{api.error}");
+    expect(api).not.toContain("{cur.error}");
   });
 });
