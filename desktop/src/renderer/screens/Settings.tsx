@@ -8,6 +8,7 @@ import { proxyEntryWhere, type ProxyImportResult } from "@shared/proxyParse";
 import type { Proxy, Settings as SettingsT } from "@shared/types";
 import type { SecretStore } from "@shared/platform";
 import { Avatar } from "../components/Avatar";
+import { ProxyExitIp } from "../components/ProxyExitIp";
 import { Band } from "../components/EmployeeBits";
 import { Confirm, Menu } from "../components/Overlay";
 import { Button, Empty, IconButton, Pill, SectionTitle, Segmented, Spinner, Switch } from "../components/ui";
@@ -595,8 +596,10 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                           <Pill tone={p.health === "healthy" ? "ok" : p.health === "failed" ? "danger" : "neutral"}>{p.health === "healthy" ? t("Khoẻ") : p.health === "failed" ? t("Lỗi") : t("Chưa kiểm")}</Pill>
                         </span>
                       )}
-                      {p.health === "healthy" && !!p.latencyMs && (
-                        <div className="mt-0.5 whitespace-nowrap text-xs text-ink-3">{formatLatency(p.latencyMs)}</div>
+                      {p.health === "healthy" && p.lastTestedAt !== null && !direct && (
+                        <div className="mt-0.5 whitespace-nowrap text-xs text-ink-3">
+                          {t("Độ trễ kết nối proxy")} {p.latencyMs == null ? t("Tạm thời không khả dụng") : formatLatency(p.latencyMs)}
+                        </div>
                       )}
                       {p.health === "failed" && p.lastError && (
                         <div className="mt-0.5 truncate text-xs text-danger-ink" title={t(p.lastError)}>
@@ -605,10 +608,7 @@ export function ProxySettings({ compact }: { compact?: boolean }) {
                       )}
                     </td>
                     <td className="py-2.5 pe-3 font-mono text-xs text-ink-2">
-                      <div className="truncate">
-                        {p.exitIpMasked ?? "—"}
-                        {p.country ? ` · ${p.country}` : ""}
-                      </div>
+                      <ProxyExitIp proxy={p} compact />
                     </td>
                     <td className="py-2.5 pe-2">
                       {users.length ? (

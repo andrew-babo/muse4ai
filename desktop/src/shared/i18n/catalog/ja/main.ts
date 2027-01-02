@@ -10,6 +10,8 @@ export default {
   "Muse4AI — {accountId} · kênh trực tiếp": "Muse4AI — {accountId} · 直接チャンネル",
   "Không mở được trang kênh trực tiếp: {message}": "直接チャンネルページを開けませんでした：{message}",
   "Tài khoản chưa có proxy": "このアカウントにプロキシが設定されていません",
+  "Proxy chưa kết nối được": "プロキシに接続できていません",
+  "Chưa có tài khoản dùng proxy này": "このプロキシを使用しているアカウントがありません",
   "Quá 15 giây không phản hồi": "15 秒以内に応答がありません",
   "Proxy từ chối tên/mật khẩu": "プロキシがユーザー名／パスワードを拒否しました",
   "Muse trả lỗi HTTP {statusCode}": "Muse が HTTP {statusCode} を返しました",

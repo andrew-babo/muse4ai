@@ -333,7 +333,7 @@ describe("accounts and proxies", () => {
     const down = new Set<string>();
     h = makeHarness({ cfg: (id) => ({ get proxyDown() { return down.has(id); } }) as never });
     const [A, B] = await seedAccounts(h, ["Mây", "Sương"]);
-    expect(await h.coord.exitIp(A)).toEqual({ ip: expect.stringContaining("•"), country: "US" });
+    expect(await h.coord.exitIp(A)).toEqual({ ip: "10.0.0.1", country: "US" });
     down.add(A);
     await h.coord.checkSession(A);
     expect(h.repo.getAccount(A)!.state).toBe("proxy_error");
@@ -434,7 +434,7 @@ describe("accounts and proxies", () => {
     expect(updates.length).toBeGreaterThanOrEqual(6);
   });
 
-  it("keeps the last exit IP when Muse is reachable but the optional IP lookup fails", async () => {
+  it("keeps stored exit-IP metadata unchanged during a Muse-only health check", async () => {
     h = makeHarness();
     h.coord.importProxies("10.0.0.1:9000:u:p");
     const [p] = h.repo.listProxies();
@@ -450,6 +450,17 @@ describe("accounts and proxies", () => {
       latencyMs: 85,
       lastError: null,
     });
+  });
+
+  it("keeps a healthy proxy's TCP latency unavailable when its connection probe fails", async () => {
+    h = makeHarness();
+    h.coord.importProxies("10.0.0.1:9000:u:p");
+    const [proxy] = h.repo.listProxies();
+    h.proxyTest.set(proxy.id, { ok: true });
+
+    await h.coord.testProxy(proxy.id);
+
+    expect(h.repo.getProxy(proxy.id)).toMatchObject({ health: "healthy", latencyMs: null });
   });
 
   it("reports an unavailable exit-IP lookup without reusing stale details", async () => {

@@ -12,6 +12,8 @@ export default {
   "Muse4AI — {accountId} · kênh trực tiếp": "Muse4AI — {accountId} · direct channel",
   "Không mở được trang kênh trực tiếp: {message}": "Could not open the direct channel page: {message}",
   "Tài khoản chưa có proxy": "No proxy configured for this account",
+  "Proxy chưa kết nối được": "The proxy is not connected",
+  "Chưa có tài khoản dùng proxy này": "No account is using this proxy",
   "Quá 15 giây không phản hồi": "No response within 15 seconds",
   "Proxy từ chối tên/mật khẩu": "The proxy rejected the username/password",
   "Muse trả lỗi HTTP {statusCode}": "Muse returned HTTP {statusCode}",

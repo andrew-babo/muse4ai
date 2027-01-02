@@ -537,6 +537,7 @@ async function boot(): Promise<void> {
       if (!p) return { ok: false, error: "Không còn proxy này" };
       return accounts.testProxy(p);
     },
+    exitIpForProxy: (pid) => accounts.exitIpForProxy(pid),
     emit,
     notify: (n) => notify(n),
     log: (l, s, m, d) => logger.log(l, s, m, d),

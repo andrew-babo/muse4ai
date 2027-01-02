@@ -6,6 +6,7 @@ import type { Account, ApiStatus, Asset, Batch, CapabilityKey, EngineStatus, Ext
 import type { UpdateStatus } from "@shared/updates";
 import type { EmployeeProgress, EmployeeView } from "@shared/employee/types";
 import { t } from "@shared/i18n";
+import { invalidateProxyExitIp, proxyExitIpConfigKey } from "./proxyExitIp";
 
 // Renderer state: one snapshot from the main process + batched events (spec §4.6). The renderer never owns business data.
 
@@ -151,9 +152,15 @@ export function applyEvents(batch: { type: string; payload: unknown; rev: number
         patchSnap((s) => ({ ...s, accounts: s.accounts.filter((a) => a.id !== (p as { id: string }).id) }));
         break;
       case "proxy":
-        if (p) patchSnap((s) => ({ ...s, proxies: upsert(s.proxies, p as Proxy) }));
+        if (p) {
+          const proxy = p as Proxy;
+          const previous = state.snap?.proxies.find((item) => item.id === proxy.id);
+          if (previous && proxyExitIpConfigKey(previous) !== proxyExitIpConfigKey(proxy)) invalidateProxyExitIp(proxy.id);
+          patchSnap((s) => ({ ...s, proxies: upsert(s.proxies, proxy) }));
+        }
         break;
       case "proxy.deleted":
+        invalidateProxyExitIp((p as { id: string }).id);
         patchSnap((s) => ({ ...s, proxies: s.proxies.filter((x) => x.id !== (p as { id: string }).id) }));
         break;
       case "batch":

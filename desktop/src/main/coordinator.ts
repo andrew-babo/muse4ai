@@ -34,7 +34,7 @@ import { DISK_PAUSE_BYTES, DISK_WARN_BYTES, IMAGE_TIMEOUT_MS, VIDEO_EDIT_TIMEOUT
 import { t } from "../shared/i18n";
 import { dayKey, formatDate, formatNumber, formatTime, formatUntil } from "../shared/format";
 import { AFTER_SUBMIT, assertTransition, ERROR_LABEL, isRetryableError, JOB_LABEL, PRE_SUBMIT, publicJob, TERMINAL } from "../shared/jobMachine";
-import { parseProxyList, maskIp, type ProxyImportResult } from "../shared/proxyParse";
+import { parseProxyList, type ProxyImportResult } from "../shared/proxyParse";
 import { redact, registerSecret } from "../shared/redact";
 import { downloadRetryDelay, preSubmitRetryDelay } from "../shared/retry";
 import { capKey, schedule, type SchedAccount } from "../shared/scheduler";
@@ -143,6 +143,7 @@ export interface CoordinatorDeps {
   /** Build 4.0 (AC-LNX-03): how this machine keeps secrets, for Cài đặt › Bảo mật. */
   secretStore?: () => SecretStore;
   testProxy: (proxyId: string) => Promise<ProxyTestResult>;
+  exitIpForProxy?: (proxyId: string) => Promise<{ ip: string | null; country: string | null }>;
   emit: (type: string, payload: unknown) => void;
   notify: (n: Notice) => void;
   log: (level: "info" | "warn" | "error", scope: string, msg: string, data?: Record<string, unknown>) => void;
@@ -2960,16 +2961,34 @@ export class Coordinator {
   async exitIp(id: string): Promise<{ ip: string | null; country: string | null }> {
     const acc = this.mustAccount(id);
     if (!acc.proxyId) throw new CommandError("Tài khoản chưa có proxy", "no_proxy");
+    const proxy = this.repo.getProxy(acc.proxyId);
+    if (!proxy || proxy.health !== "healthy") {
+      throw new CommandError("Không kiểm được IP: proxy của tài khoản này không kết nối được", "proxy_failed");
+    }
     try {
       const r = await this.d.adapterFor(id).exitIp();
-      return {
-        ip: r.ip ? maskIp(r.ip) : null,
-        country: r.ip ? r.country : null,
-      };
+      return { ip: r.ip, country: r.ip ? r.country : null };
     } catch (e) {
       // Never fall back to a direct check: a failure here means the account's proxy is not usable.
       this.d.log("warn", "account", "exit ip check failed", { id, error: redact(e) });
       throw new CommandError("Không kiểm được IP: proxy của tài khoản này không kết nối được", "proxy_failed");
+    }
+  }
+
+  async exitIpForProxy(id: string): Promise<{ ip: string | null; country: string | null }> {
+    const proxy = this.repo.getProxy(id);
+    if (!proxy) throw new CommandError("Không còn proxy này", "not_found");
+    if (proxy.health !== "healthy") {
+      throw new CommandError("Proxy chưa kết nối được", "proxy_failed");
+    }
+    try {
+      if (this.d.exitIpForProxy) return await this.d.exitIpForProxy(id);
+      const account = this.repo.accountsOnProxy(id)[0];
+      if (!account) throw new CommandError("Chưa có tài khoản dùng proxy này", "no_account");
+      return await this.exitIp(account.id);
+    } catch (error) {
+      this.d.log("warn", "proxy", "exit ip check failed", { proxyId: id, error: redact(error) });
+      return { ip: null, country: null };
     }
   }
 
@@ -3103,8 +3122,8 @@ export class Coordinator {
     const r = await this.d.testProxy(id).catch((e) => ({ ok: false, error: redact(e) }) as ProxyTestResult);
     const out = this.repo.updateProxy(id, {
       health: r.ok ? "healthy" : "failed",
-      exitIpMasked: r.ok && r.ip ? maskIp(r.ip) : p.exitIpMasked,
-      country: r.ok && r.ip ? r.country ?? null : p.country,
+      exitIpMasked: p.exitIpMasked,
+      country: p.country,
       latencyMs: r.ok ? r.latencyMs ?? null : null,
       lastTestedAt: this.now(),
       lastError: r.ok ? null : redact(r.error ?? "Không kết nối được"),

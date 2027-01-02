@@ -1,4 +1,4 @@
-import { AppWindow, Check, Eye, Gauge, Globe, IdCard, LogIn, MonitorPlay, MoreHorizontal, Pause, Pencil, Play, Plus, RefreshCw, Shield, ShieldCheck, Trash2, Unplug, Users, Zap } from "lucide-react";
+import { AppWindow, Check, Eye, Gauge, IdCard, LogIn, MonitorPlay, MoreHorizontal, Pause, Pencil, Play, Plus, RefreshCw, Shield, ShieldCheck, Trash2, Unplug, Users, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CAPABILITY_LABEL } from "@shared/capabilities";
 import { QUOTA_TIER_CHIP, quotaView } from "@shared/quota";
@@ -20,17 +20,10 @@ import { pushToast, useUi, type LoginProgressView } from "../lib/store";
 import { accountStatus, AVATARS, avatarNames, cx } from "../lib/ui";
 import { QuotaPanel } from "./QuotaPanel";
 import { ExecutionBlock } from "./Execution";
+import { ProxyExitIp } from "../components/ProxyExitIp";
 import { t, tc } from "@shared/i18n";
 
 // S07 roster · S07a add · S07b preview · S07c takeover/login · S07d remove (AC-ACC-*).
-const EXIT_IP_CACHE_TTL_MS = 30 * 60_000;
-type AccountExitIpView = { ip: string | null; country: string | null; checkedAt: number; proxyKey: string };
-const accountExitIpCache = new Map<string, AccountExitIpView>();
-
-function accountExitIpProxyKey(proxy: Proxy): string {
-  return JSON.stringify([proxy.scheme, proxy.host, proxy.port, proxy.hasAuth]);
-}
-
 export function Accounts() {
   const r = useRoute();
   const accounts = useUi((s) => s.snap?.accounts ?? []);
@@ -147,50 +140,6 @@ export function Accounts() {
 function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onProxy, onRemove, onTakeover }: { account: Account; proxy: Proxy | null; sharedWith: string[]; highlight: boolean; onRename: () => void; onProxy: () => void; onRemove: () => void; onTakeover: () => void }) {
   const st = accountStatus(a);
   const [checking, setChecking] = useState(false);
-  const [checkingExitIp, setCheckingExitIp] = useState(false);
-  const [exitIp, setExitIp] = useState<AccountExitIpView | null>(null);
-  const [exitIpAgeNow, setExitIpAgeNow] = useState(() => Date.now());
-  const exitIpRequestId = useRef(0);
-  const proxyKey = proxy ? accountExitIpProxyKey(proxy) : null;
-  const visibleExitIp = proxy?.health === "healthy" && exitIp?.proxyKey === proxyKey ? exitIp : null;
-  useEffect(() => {
-    const requestId = ++exitIpRequestId.current;
-    setCheckingExitIp(false);
-    const cached = proxy ? accountExitIpCache.get(proxy.id) : undefined;
-    setExitIp(cached && cached.proxyKey === proxyKey && cached.checkedAt + EXIT_IP_CACHE_TTL_MS > Date.now() ? cached : null);
-    return () => {
-      if (exitIpRequestId.current === requestId) exitIpRequestId.current++;
-    };
-  }, [proxy?.id, proxyKey]);
-  useEffect(() => {
-    if (!visibleExitIp?.ip) return;
-    setExitIpAgeNow(Date.now());
-    const timer = window.setInterval(() => setExitIpAgeNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [visibleExitIp?.checkedAt]);
-  const checkExitIp = async () => {
-    if (!proxy || proxy.health !== "healthy") return;
-    const cached = accountExitIpCache.get(proxy.id);
-    if (cached && cached.proxyKey === proxyKey && cached.checkedAt + EXIT_IP_CACHE_TTL_MS > Date.now()) {
-      setExitIp(cached);
-      return;
-    }
-    const requestId = ++exitIpRequestId.current;
-    setCheckingExitIp(true);
-    try {
-      const result = await act<{ ip: string | null; country: string | null }>("account.exitIp", { id: a.id });
-      if (requestId !== exitIpRequestId.current) return;
-      if (!result) {
-        setExitIp({ ip: null, country: null, checkedAt: Date.now(), proxyKey: proxyKey! });
-        return;
-      }
-      const checked = { ...result, checkedAt: Date.now(), proxyKey: proxyKey! };
-      setExitIp(checked);
-      if (result.ip) accountExitIpCache.set(proxy.id, checked);
-    } finally {
-      if (requestId === exitIpRequestId.current) setCheckingExitIp(false);
-    }
-  };
   const needsLogin = a.state === "new" || a.state === "needs_login";
   const caps = (Object.keys(CAPABILITY_LABEL) as CapabilityKey[]).filter((k) => !k.startsWith("vibes.") && a.capabilities[k]);
   const qv = quotaView(a.quota, Date.now());
@@ -248,7 +197,11 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
               <>
                 <span className={cx("size-2 shrink-0 rounded-full", proxy.health === "healthy" ? "bg-ok" : proxy.health === "failed" ? "bg-danger" : "bg-neutral")} aria-hidden />
                 {isDirectProxy(proxy) ? t("Kết nối trực tiếp (không proxy)") : proxy.label}
-                {proxy.latencyMs ? <span className="font-mono text-xs text-ink-2"> {formatLatency(proxy.latencyMs)}</span> : null}
+                {!isDirectProxy(proxy) && proxy.health === "healthy" && proxy.lastTestedAt !== null ? (
+                  <span className="font-mono text-xs text-ink-2" title={t("Độ trễ kết nối proxy")}>
+                    {t("Độ trễ kết nối proxy")} {proxy.latencyMs == null ? t("Tạm thời không khả dụng") : formatLatency(proxy.latencyMs)}
+                  </span>
+                ) : null}
               </>
             ) : (
               <span className="text-danger-ink">{t("Chưa có proxy")}</span>
@@ -261,29 +214,8 @@ function AccountCard({ account: a, proxy, sharedWith, highlight, onRename, onPro
           )}
           {proxy && (
             <div className="mt-2 border-t border-line pt-2">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-xs text-ink-2">{t("Địa chỉ IP ra")}</dt>
-                <Button
-                  size="sm"
-                  variant="quiet"
-                  className="h-7 px-2 text-xs"
-                  icon={checkingExitIp ? <Spinner /> : <Globe className="size-4" />}
-                  disabled={checkingExitIp || proxy.health !== "healthy"}
-                  onClick={() => void checkExitIp()}
-                >
-                  {checkingExitIp ? t("Đang truy vấn…") : !visibleExitIp ? t("Xem IP ra") : visibleExitIp.ip ? t("Xem lại IP ra") : t("Thử lại IP")}
-                </Button>
-              </div>
-              <dd className="mt-1 break-all font-mono text-xs text-ink">
-                {checkingExitIp ? t("Đang truy vấn…") : !visibleExitIp ? "—" : visibleExitIp.ip ? `${visibleExitIp.ip}${visibleExitIp.country ? ` · ${visibleExitIp.country}` : ""}` : t("Tạm thời không khả dụng")}
-              </dd>
-              {visibleExitIp?.ip && (
-                <dd className="mt-0.5 text-xs text-ink-3">
-                  {exitIpAgeNow - visibleExitIp.checkedAt < 60_000
-                    ? t("Cập nhật vừa xong")
-                    : t("Cập nhật {minutes} phút trước", { minutes: Math.floor((exitIpAgeNow - visibleExitIp.checkedAt) / 60_000) })}
-                </dd>
-              )}
+              <dt className="mb-1 text-xs text-ink-2">{t("Địa chỉ IP ra")}</dt>
+              <dd><ProxyExitIp proxy={proxy} /></dd>
             </div>
           )}
         </div>
@@ -571,7 +503,7 @@ function LoginStepper({ account, progress }: { account: Account; progress: Login
         })}
       </ol>
       <p className="mt-3 text-sm text-ink-2">
-        {t("Cùng hồ sơ và proxy {label}{value}", { label: proxy?.label ?? t("của tài khoản"), value: proxy?.exitIpMasked ? ` · ${proxy.exitIpMasked}` : "" })}
+        {t("Cùng hồ sơ và proxy {label}{value}", { label: proxy?.label ?? t("của tài khoản"), value: "" })}
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_240px]">
         <div className="space-y-2 leading-relaxed text-ink">

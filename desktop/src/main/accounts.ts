@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { isIP } from "node:net";
+import { isIP, createConnection } from "node:net";
 import { createHash } from "node:crypto";
 import { app, BrowserWindow, net, session, type Session, type WebContents } from "electron";
 import { CHROME_UA, MUSE, TEXT } from "./adapter/muse/selectors";
@@ -108,6 +108,8 @@ export class AccountManager implements AccountUi {
   private proxyExitIpCache = new Map<string, { value: ProxyExitIp; expiresAt: number }>();
   private proxyExitIpInFlight = new Map<string, Promise<ProxyExitIp | null>>();
   private proxyExitIpApiBlockedUntil = new Map<string, number>();
+  private proxyExitIpKeysById = new Map<string, string>();
+  private proxyExitIpSessionSeq = 0;
   /** Pages currently throttled because they are hidden and quiet (idlePages.shouldThrottlePage). */
   private throttled = new Set<string>();
   private idleTimer: NodeJS.Timeout;
@@ -791,17 +793,27 @@ export class AccountManager implements AccountUi {
     });
   }
 
-  /** The exit IP as Muse sees it: same session, same proxy, same credentials as the account's own pages. */
+  /** Query the exit IP through this account's session proxy when requested by the user. */
   private async exitIp(accountId: string): Promise<{ ip: string | null; country: string | null }> {
     const s = this.sessionFor(accountId);
     await this.proxyInForce(accountId);
     const proxy = this.host.proxyFor(accountId);
     if (!proxy) throw new Error("Tài khoản chưa có proxy");
     const creds = this.host.creds(proxy.id);
-    const muse = await this.proxyTestRequest(s, MUSE.home, creds, PROXY_TEST_TIMEOUT_MS, "Quá 15 giây không phản hồi");
-    if (muse.statusCode === 407) throw new Error("Proxy từ chối tên/mật khẩu");
-    if (muse.statusCode < 200 || muse.statusCode >= 400) throw new Error(`Muse trả lỗi HTTP ${muse.statusCode}`);
     return (await this.lookupProxyExitIp(s, proxy, creds)) ?? { ip: null, country: null };
+  }
+
+  async exitIpForProxy(proxyId: string): Promise<{ ip: string | null; country: string | null }> {
+    const proxy = this.host.getProxy(proxyId);
+    if (!proxy) throw new Error("Không còn proxy này");
+    const s = session.fromPartition(`proxyexit-${proxy.id}-${++this.proxyExitIpSessionSeq}`);
+    try {
+      await s.setProxy({ mode: "fixed_servers", proxyRules: proxyRulesFor(proxy), proxyBypassRules: "<-loopback>" });
+      const creds = this.host.creds(proxy.id);
+      return (await this.lookupProxyExitIp(s, proxy, creds)) ?? { ip: null, country: null };
+    } finally {
+      await s.clearStorageData().catch(() => undefined);
+    }
   }
 
   private proxyTestRequest(
@@ -856,9 +868,45 @@ export class AccountManager implements AccountUi {
   }
 
   private proxyExitIpKey(p: Proxy, creds: ProxyCreds): string {
-    return createHash("sha256")
+    const key = `${p.id}:${createHash("sha256")
       .update(JSON.stringify([proxyRulesFor(p), creds.username, creds.password]))
-      .digest("hex");
+      .digest("hex")}`;
+    const previous = this.proxyExitIpKeysById.get(p.id);
+    if (previous && previous !== key) {
+      this.proxyExitIpCache.delete(previous);
+      this.proxyExitIpInFlight.delete(previous);
+      this.proxyExitIpApiBlockedUntil.delete(previous);
+    }
+    this.proxyExitIpKeysById.set(p.id, key);
+    return key;
+  }
+
+  private proxyConnectionLatency(p: Proxy, timeoutMs = PROXY_EXIT_IP_TIMEOUT_MS): Promise<number | null> {
+    if (p.scheme === "direct") return Promise.resolve(null);
+    const host = p.host.startsWith("[") && p.host.endsWith("]") ? p.host.slice(1, -1) : p.host;
+    return new Promise((resolve) => {
+      const startedAt = Date.now();
+      let socket: ReturnType<typeof createConnection>;
+      try {
+        socket = createConnection({ host, port: p.port });
+      } catch {
+        resolve(null);
+        return;
+      }
+      let finished = false;
+      const finish = (latencyMs: number | null) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        socket.destroy();
+        resolve(latencyMs);
+      };
+      const timer = setTimeout(() => finish(null), timeoutMs);
+      socket.once("connect", () => {
+        finish(Date.now() - startedAt);
+      });
+      socket.once("error", () => finish(null));
+    });
   }
 
   private lookupProxyExitIp(s: Session, p: Proxy, creds: ProxyCreds): Promise<ProxyExitIp | null> {
@@ -906,7 +954,9 @@ export class AccountManager implements AccountUi {
           value = fallback?.statusCode === 200 ? parseProxyExitIp("ip-api", fallback.body) : null;
         }
       }
-      if (value) this.proxyExitIpCache.set(key, { value, expiresAt: Date.now() + PROXY_EXIT_IP_CACHE_TTL_MS });
+      if (value && this.proxyExitIpKeysById.get(p.id) === key) {
+        this.proxyExitIpCache.set(key, { value, expiresAt: Date.now() + PROXY_EXIT_IP_CACHE_TTL_MS });
+      }
       return value;
     })().finally(() => {
       if (this.proxyExitIpInFlight.get(key) === request) this.proxyExitIpInFlight.delete(key);
@@ -919,15 +969,14 @@ export class AccountManager implements AccountUi {
   async testProxy(p: Proxy): Promise<ProxyTestResult> {
     const s = session.fromPartition(`proxytest-${p.id}-${Date.now()}`);
     this.sessionOwner.set(s, { kind: "test", id: p.id });
-    const t0 = Date.now();
     try {
       await s.setProxy({ mode: "fixed_servers", proxyRules: proxyRulesFor(p), proxyBypassRules: "<-loopback>" });
       const creds = this.host.creds(p.id);
       const muse = await this.proxyTestRequest(s, MUSE.home, creds, PROXY_TEST_TIMEOUT_MS, "Quá 15 giây không phản hồi");
       if (muse.statusCode === 407) return { ok: false, error: "Proxy từ chối tên/mật khẩu" };
       if (muse.statusCode < 200 || muse.statusCode >= 400) return { ok: false, error: `Muse trả lỗi HTTP ${muse.statusCode}` };
-      const latencyMs = Date.now() - t0;
-      return { ok: true, latencyMs };
+      const latencyMs = await this.proxyConnectionLatency(p);
+      return { ok: true, latencyMs: latencyMs ?? undefined };
     } catch (e) {
       return { ok: false, error: redact(e instanceof Error ? e.message : String(e)) };
     } finally {
@@ -943,5 +992,9 @@ export class AccountManager implements AccountUi {
     for (const id of this.previews.keys()) this.stopPreview(id);
     for (const w of this.windows.values()) if (!w.isDestroyed()) w.destroy();
     for (const w of this.channelWindows.values()) if (!w.isDestroyed()) w.destroy();
+    this.proxyExitIpCache.clear();
+    this.proxyExitIpInFlight.clear();
+    this.proxyExitIpApiBlockedUntil.clear();
+    this.proxyExitIpKeysById.clear();
   }
 }
